@@ -642,7 +642,7 @@ nav>button{position:relative}
 .k3c.depan .kt-saldo,.k3c.depan .kt-isi{opacity:1}
 .k3c .kt-judul{font-size:15px}
 .k3c .kt-chip{width:32px;height:24px;left:14px}
-.kt3-info{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:14px;padding:8px 8px 8px 12px;border-radius:14px;background:rgba(255,255,255,.12)}
+.kt3{margin-bottom:6px}.kt3-info{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:14px;padding:8px 8px 8px 12px;border-radius:14px;background:rgba(255,255,255,.12)}
 .kt3-nm{display:flex;align-items:center;gap:8px;min-width:0}
 .kt3-nm b{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .kt3-nm small{font-size:11px;opacity:.7;flex:none}
@@ -1966,7 +1966,7 @@ function tumpukDompet(a){
       (gb ? '' : '<span class="kt-isi" style="color:' + teks + '"><b class="kt-judul">' + h(d.nama) + '</b>' + (d.jenis === 'tunai' ? '' : '<span class="kt-chip"></span>') + '</span>') +
       '<span class="kt-saldo' + (teks !== '#FFFFFF' ? ' gelap' : '') + '" style="color:' + teks + '"><small>SALDO</small><b class="num">' + (S.hide ? 'Rp ••••••' : rp(v)) + '</b></span></div>';
   });
-  return out + '</div><div class="kt3-info" id="kt3-info"></div>';
+  return out + '</div>';
 }
 function ktTata(){
   var box = $('kt'); if (!box) return;
@@ -1993,7 +1993,7 @@ function ktLempar(arah){
   c.style.transform = 'translate3d(' + (arah < 0 ? -125 : 125) + '%,40px,0) rotate(' + (arah < 0 ? -16 : 16) + 'deg) rotateY(-9deg)';
   c.style.opacity = 0;
   setTimeout(function(){
-    (S.ktIdx || (S.ktIdx = {}))[a] = ktIdx(a, n) + 1;
+    (S.ktIdx || (S.ktIdx = {}))[a] = ktIdx(a, n) + (arah < 0 ? 1 : -1);
     c.style.transition = 'none'; ktTata(); c.offsetWidth; c.style.transition = '';
     box._sibuk = false;
   }, 270);
@@ -2003,7 +2003,7 @@ function ktPilih(id){
   var a = box.getAttribute('data-a'), ds = dompetAkun(a), n = ds.length, j = -1;
   ds.forEach(function(d, k){ if (d.id === id) j = k; });
   if (j < 0) return;
-  if (j === ktIdx(a, n)) { ktLempar(-1); return; }
+  if (j === ktIdx(a, n)) { S.dp = null; bukaDompetDetail(id); return; }
   (S.ktIdx || (S.ktIdx = {}))[a] = j; ktTata();
 }
 function pasangLempar(){
@@ -2036,32 +2036,40 @@ function pasTinggiPager(){
 /* olah gambar kartu: buang latar polos di sekeliling, potong rasio kartu, kompres */
 function olahKartu(src, done){
   var img = new Image();
-  img.onload = function(){
+  img.onerror = function(){ done('', '', 'Format gambar tidak terbaca. Pakai JPG atau PNG (bukan HEIC/WEBP animasi).'); };
+  img.onload = function(){ try {
     var W0 = img.naturalWidth, H0 = img.naturalHeight, sc = Math.min(1, 600 / Math.max(W0, H0));
     var c0 = document.createElement('canvas'); c0.width = Math.round(W0 * sc); c0.height = Math.round(H0 * sc);
     var g0 = c0.getContext('2d'); g0.drawImage(img, 0, 0, c0.width, c0.height);
     var px = g0.getImageData(0, 0, c0.width, c0.height).data, cw = c0.width, ch = c0.height;
     var at = function(x, y){ var i = (y * cw + x) * 4; return [px[i], px[i + 1], px[i + 2]]; };
-    var bg = at(2, 2), beda = function(x, y){ var q = at(x, y); return Math.abs(q[0] - bg[0]) + Math.abs(q[1] - bg[1]) + Math.abs(q[2] - bg[2]) > 45; };
+    var sudut = [at(2, 2), at(cw - 3, 2), at(2, ch - 3), at(cw - 3, ch - 3)], bg = sudut[0];
+    var mirip = function(p, q){ return Math.abs(p[0] - q[0]) + Math.abs(p[1] - q[1]) + Math.abs(p[2] - q[2]) <= 45; };
+    var adaBingkai = sudut.every(function(p){ return mirip(p, bg); });
+    var beda = function(x, y){ var q = at(x, y); return Math.abs(q[0] - bg[0]) + Math.abs(q[1] - bg[1]) + Math.abs(q[2] - bg[2]) > 45; };
     var baris = function(y){ var k = 0; for (var x = 0; x < cw; x += 2) if (beda(x, y)) k++; return k / (cw / 2) > .5; };
     var kolom = function(x){ var k = 0; for (var y = 0; y < ch; y += 2) if (beda(x, y)) k++; return k / (ch / 2) > .5; };
     var y0 = 0, y1 = ch - 1, x0 = 0, x1 = cw - 1;
-    while (y0 < ch / 3 && !baris(y0)) y0++; while (y1 > ch * 2 / 3 && !baris(y1)) y1--;
-    while (x0 < cw / 3 && !kolom(x0)) x0++; while (x1 > cw * 2 / 3 && !kolom(x1)) x1--;
+    if (adaBingkai) {
+      while (y0 < ch / 3 && !baris(y0)) y0++; while (y1 > ch * 2 / 3 && !baris(y1)) y1--;
+      while (x0 < cw / 3 && !kolom(x0)) x0++; while (x1 > cw * 2 / 3 && !kolom(x1)) x1--;
+      if (x1 - x0 < cw * .4 || y1 - y0 < ch * .4) { x0 = 0; y0 = 0; x1 = cw - 1; y1 = ch - 1; }
+    }
     var sx = x0 / sc, sy = y0 / sc, sw = (x1 - x0 + 1) / sc, sh = (y1 - y0 + 1) / sc, R = 1.586;
     if (sw / sh > R) { var nw = sh * R; sx += (sw - nw) / 2; sw = nw; } else { var nh = sw / R; sy += (sh - nh) / 2; sh = nh; }
     var hasil = '', teks = '#FFFFFF';
-    [760, 680, 600, 520].some(function(W){
+    var muat = [760, 680, 600, 520, 440, 360].some(function(W){
       var H = Math.round(W / R), c = document.createElement('canvas'); c.width = W; c.height = H;
       var g = c.getContext('2d'); g.drawImage(img, sx, sy, sw, sh, 0, 0, W, H);
       var d = g.getImageData(Math.round(W * .06), Math.round(H * .72), Math.round(W * .4), Math.round(H * .2)).data, L = 0;
       for (var i = 0; i < d.length; i += 4) L += .299 * d[i] + .587 * d[i + 1] + .114 * d[i + 2];
       teks = L / (d.length / 4) > 150 ? '#15120F' : '#FFFFFF';
-      for (var q = .9; q >= .5; q -= .05) { hasil = c.toDataURL('image/jpeg', q); if (hasil.length <= 46000) return true; }
+      for (var q = .9; q >= .45; q -= .05) { hasil = c.toDataURL('image/jpeg', q); if (hasil.length <= 46000) return true; }
       return false;
     });
+    if (!muat || !/^data:image\/jpeg;base64,/.test(hasil)) return done('', '', 'Gambar gagal diperkecil. Coba gambar lain.');
     done(hasil, teks);
-  };
+  } catch (e) { done('', '', 'Gambar gagal diproses: ' + msg(e)); } };
   img.src = src;
 }
 function unggahKartu(input){
@@ -2069,14 +2077,17 @@ function unggahKartu(input){
   var rd = new FileReader();
   rd.onload = function(){
     input.value = ''; $('kt-pv').innerHTML = '<span class="typing">Menyiapkan gambar…</span>';
-    olahKartu(rd.result, function(data, teks){
+    olahKartu(rd.result, function(data, teks, gagal){
+      if (gagal) { $('kt-pv').innerHTML = ''; return toast(gagal); }
+      $('kt-pv').innerHTML = '<span class="typing">Mengunggah…</span>';
       call('simpanIkon', data).then(function(id){
         S.ikon[id] = data; $('f_kartu').value = id; $('f_kartuTeks').value = teks;
         $('kt-pv').innerHTML = '<img src="' + data + '" alt="">'; $('kt-hapus').classList.remove('hidden');
         toast('Gambar kartu terpasang. Jangan lupa Simpan.');
-      }).catch(function(e){ $('kt-pv').innerHTML = ''; toast(msg(e)); });
+      }).catch(function(e){ $('kt-pv').innerHTML = ''; toast('Gagal mengunggah: ' + msg(e)); });
     });
   };
+  rd.onerror = function(){ toast('File tidak bisa dibaca dari HP.'); };
   rd.readAsDataURL(file);
 }
 function heroHome(a, total, tab, masuk, keluar){
