@@ -1924,7 +1924,15 @@ function pasangMetrik(){
 
 /* ---------- tumpukan kartu dompet ---------- */
 var KT_STRIP = 46;
-function kartuGb(d){ return d && d.kartu && S.ikon[d.kartu] ? S.ikon[d.kartu] : ''; }
+var KARTU_BAWAAN = [['jago','jago','#15120F'],['mandiri','mandiri','#FFFFFF'],['bni','bni','#FFFFFF'],['kaltim','kaltim','#FFFFFF'],['bpd kaltim','kaltim','#FFFFFF'],['bibit','bibit','#FFFFFF'],['shopee','shopee','#FFFFFF'],['tunai','tunai','#FFFFFF'],['cash','tunai','#FFFFFF']];
+function kartuBawaan(d){
+  var n = norm(d.nama || ''), hit = null;
+  KARTU_BAWAAN.some(function(k){ if (n.indexOf(k[0]) >= 0) { hit = k; return true; } });
+  if (!hit && d.jenis === 'tunai') hit = KARTU_BAWAAN[7];
+  return hit ? {src:'kartu/' + hit[1] + '.jpg', teks:hit[2]} : null;
+}
+function kartuGb(d){ if (!d) return ''; if (d.kartu && S.ikon[d.kartu]) return S.ikon[d.kartu]; var b = kartuBawaan(d); return b ? b.src : ''; }
+function kartuWarnaTeks(d){ if (d.kartu && S.ikon[d.kartu]) return d.kartuTeks || '#FFFFFF'; var b = kartuBawaan(d); return b ? b.teks : '#FFFFFF'; }
 function ktUrutan(a, ds){
   var sel = (S.ktSel || {})[a], i = -1;
   ds.forEach(function(d, k){ if (d.id === sel) i = k; });
@@ -1937,7 +1945,7 @@ function tumpukDompet(a){
   var urut = ktUrutan(a, ds), out = '<div class="kt-tumpuk" id="kt" data-a="' + h(a) + '"><div class="kt-ruang" style="margin-top:' + ((n - 1) * KT_STRIP) + 'px"></div>';
   ds.forEach(function(d){
     var pos = urut.indexOf(d), depan = pos === n - 1, gb = kartuGb(d), w = d.warna || '#A8977F', v = sal[d.id] || 0;
-    var teks = gb ? (d.kartuTeks || '#FFFFFF') : fg(w);
+    var teks = gb ? kartuWarnaTeks(d) : fg(w);
     var bg = gb ? 'background-image:url(' + gb + ')' : 'background:linear-gradient(135deg,' + h(w) + ',color-mix(in srgb,' + h(w) + ' 62%,#000))';
     out += '<div class="ktc' + (depan ? ' depan' : '') + (gb ? ' kt-gb' : '') + '" data-act="kt-pilih" data-id="' + h(d.id) + '" style="top:' + (pos * KT_STRIP) + 'px;z-index:' + (pos + 1) + ';' + bg + '">' +
       '<span class="kt-pil"><span class="kt-nm">' + ico(d, 20) + '<b>' + h(d.nama) + '</b></span><span class="kt-sd num">' + (S.hide ? '••••••' : rp(v)) + '</span></span>' +
@@ -3321,7 +3329,7 @@ function editDompet(id, inst){
     fields:[{k:'ikon', label:'Foto / logo', type:'ikon'},
       {k:'nama', label:'Nama', max:30, ph:'cth: Bank Jago'}, {k:'inisial', label:'Inisial (tampil bila tanpa foto)', max:3, ph:'JGO'},
       {k:'jenis', label:'Jenis', type:'select', opts:JENIS}, {k:'warna', label:'Warna lencana', type:'color'},
-      {k:'kartu', label:'Gambar kartu (opsional)', type:'kartu', hint:'Rasio kartu ATM, tanpa tulisan saldo. Latar gelap di sekeliling dipotong otomatis.'},
+      {k:'kartu', label:'Gambar kartu (opsional)', type:'kartu', hint:'Jago, Mandiri, BNI, Bankaltimtara, Bibit, ShopeePay dan Tunai sudah punya gambar bawaan. Unggah di sini untuk menggantinya. Rasio kartu ATM, tanpa tulisan saldo.'},
       {k:'saldoAwal', label:'Saldo awal', type:'money', hint:'Saldo saat mulai memakai aplikasi. Untuk kartu kredit/paylater isi 0.'},
       {k:'kata', label:'Kata kunci chat', type:'kata', hint:'Kata yang kamu ketik untuk dompet ini, cth: jago, bank jago'}],
     onSave:function(d){
