@@ -1945,7 +1945,8 @@ function pasangMetrik(){
 var KT_STRIP = 50;
 var KARTU_BAWAAN = [['jago','jago','#15120F'],['mandiri','mandiri','#FFFFFF'],['bni','bni','#15120F'],['kaltim','kaltim','#FFFFFF'],['bpd kaltim','kaltim','#FFFFFF'],['bibit','bibit','#FFFFFF'],['shopee','shopee','#FFFFFF'],['tunai','tunai','#8A1C2B'],['cash','tunai','#8A1C2B']];
 function kartuBawaan(d){
-  var n = norm(d.nama || ''), hit = null;
+  var n = norm(d.nama || ''), hit = null, pemilik = norm((A[d.akun] || {}).nama || '');
+  if (n.indexOf('bni') >= 0 && pemilik.indexOf('fahrul') >= 0) return {src:'kartu/bni-k1.jpg', teks:'#15120F'};
   KARTU_BAWAAN.some(function(k){ if (n.indexOf(k[0]) >= 0) { hit = k; return true; } });
   if (!hit && d.jenis === 'tunai') hit = KARTU_BAWAAN[7];
   return hit ? {src:'kartu/' + hit[1] + '.jpg', teks:hit[2]} : null;
