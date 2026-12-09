@@ -607,18 +607,18 @@ nav>button{position:relative}
 /* tumpukan kartu dompet */
 .pager{transition:height .3s ease}
 .kt-tambah{background:rgba(255,255,255,.16);color:inherit;border-radius:999px;padding:5px 12px;font-size:12px;font-weight:700;letter-spacing:0;text-transform:none}
-.kt-tumpuk{position:relative;margin-top:14px;display:flow-root}
+.kt-tumpuk{position:relative;margin:14px auto 0;width:88%;display:flow-root}
 .kt-ruang{aspect-ratio:1.586}
-.ktc{position:absolute;left:0;right:0;aspect-ratio:1.586;border-radius:18px;background-size:cover;background-position:center;overflow:hidden;cursor:pointer;box-shadow:0 -3px 12px rgba(0,0,0,.28),0 1px 0 rgba(255,255,255,.12) inset;transition:top .42s cubic-bezier(.22,.8,.25,1)}
-.kt-pil{position:absolute;left:10px;right:10px;top:8px;display:flex;justify-content:space-between;gap:8px;z-index:2;transition:opacity .25s}
-.kt-nm,.kt-sd{display:inline-flex;align-items:center;gap:7px;height:30px;padding:0 12px 0 6px;border-radius:999px;background:rgba(18,16,14,.46);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:#fff;font-size:13px;min-width:0}
+.ktc{position:absolute;left:0;right:0;aspect-ratio:1.586;border-radius:16px;background-size:cover;background-position:center;overflow:hidden;cursor:pointer;box-shadow:0 -3px 12px rgba(0,0,0,.28),0 1px 0 rgba(255,255,255,.12) inset;transition:top .42s cubic-bezier(.22,.8,.25,1)}
+.kt-pil{position:absolute;left:10px;right:10px;top:7px;display:flex;justify-content:space-between;gap:8px;z-index:2;transition:opacity .25s}
+.kt-nm,.kt-sd{display:inline-flex;align-items:center;gap:6px;height:27px;padding:0 11px 0 5px;border-radius:999px;background:rgba(18,16,14,.46);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:#fff;font-size:13px;min-width:0}
 .kt-nm b{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .kt-nm .ic{flex:none}
 .kt-sd{padding:0 12px;font-weight:800;letter-spacing:.3px;flex:none}
 .ktc.depan .kt-pil{opacity:0;pointer-events:none}
 .kt-saldo{position:absolute;left:6.5%;bottom:10%;opacity:0;transition:opacity .3s .1s;z-index:2;text-shadow:0 1px 6px rgba(0,0,0,.25)}
-.kt-saldo small{display:block;font-size:11px;font-weight:800;letter-spacing:1.4px;opacity:.85}
-.kt-saldo b{display:block;font-size:26px;letter-spacing:-.5px;line-height:1.1}
+.kt-saldo small{display:block;font-size:10px;font-weight:800;letter-spacing:1.4px;opacity:.85}
+.kt-saldo b{display:block;font-size:23px;letter-spacing:-.5px;line-height:1.1}
 .ktc.depan .kt-saldo{opacity:1}
 .kt-saldo.gelap{text-shadow:none}
 .kt-isi{position:absolute;inset:0;padding:16px 18px;opacity:0;transition:opacity .3s .1s}
@@ -1924,7 +1924,7 @@ function pasangMetrik(){
 }
 
 /* ---------- tumpukan kartu dompet ---------- */
-var KT_STRIP = 46;
+var KT_STRIP = 50;
 var KARTU_BAWAAN = [['jago','jago','#15120F'],['mandiri','mandiri','#FFFFFF'],['bni','bni','#15120F'],['kaltim','kaltim','#FFFFFF'],['bpd kaltim','kaltim','#FFFFFF'],['bibit','bibit','#FFFFFF'],['shopee','shopee','#FFFFFF'],['tunai','tunai','#8A1C2B'],['cash','tunai','#8A1C2B']];
 function kartuBawaan(d){
   var n = norm(d.nama || ''), hit = null;
@@ -1953,7 +1953,7 @@ function tumpukDompet(a){
       (gb ? '' : '<span class="kt-isi" style="color:' + teks + '"><b class="kt-judul">' + h(d.nama) + '</b>' + (d.jenis === 'tunai' ? '' : '<span class="kt-chip"></span>') + '</span>') +
       '<span class="kt-saldo' + (teks !== '#FFFFFF' ? ' gelap' : '') + '" style="color:' + teks + '"><small>SALDO</small><b class="num">' + (S.hide ? 'Rp ••••••' : rp(v)) + '</b></span></div>';
   });
-  return out + '</div><div class="kt-hint">Ketuk kartu untuk membuka · ketuk lagi untuk rincian</div>';
+  return out + '</div>';
 }
 function ktPilih(id){
   var box = $('kt'); if (!box) return;
