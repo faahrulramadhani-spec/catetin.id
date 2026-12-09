@@ -620,6 +620,7 @@ nav>button{position:relative}
 .kt-saldo small{display:block;font-size:11px;font-weight:800;letter-spacing:1.4px;opacity:.85}
 .kt-saldo b{display:block;font-size:26px;letter-spacing:-.5px;line-height:1.1}
 .ktc.depan .kt-saldo{opacity:1}
+.kt-saldo.gelap{text-shadow:none}
 .kt-isi{position:absolute;inset:0;padding:16px 18px;opacity:0;transition:opacity .3s .1s}
 .ktc.depan .kt-isi{opacity:1}
 .kt-judul{font-size:19px;letter-spacing:.4px}
@@ -1924,7 +1925,7 @@ function pasangMetrik(){
 
 /* ---------- tumpukan kartu dompet ---------- */
 var KT_STRIP = 46;
-var KARTU_BAWAAN = [['jago','jago','#15120F'],['mandiri','mandiri','#FFFFFF'],['bni','bni','#FFFFFF'],['kaltim','kaltim','#FFFFFF'],['bpd kaltim','kaltim','#FFFFFF'],['bibit','bibit','#FFFFFF'],['shopee','shopee','#FFFFFF'],['tunai','tunai','#FFFFFF'],['cash','tunai','#FFFFFF']];
+var KARTU_BAWAAN = [['jago','jago','#15120F'],['mandiri','mandiri','#FFFFFF'],['bni','bni','#15120F'],['kaltim','kaltim','#FFFFFF'],['bpd kaltim','kaltim','#FFFFFF'],['bibit','bibit','#FFFFFF'],['shopee','shopee','#FFFFFF'],['tunai','tunai','#FFFFFF'],['cash','tunai','#FFFFFF']];
 function kartuBawaan(d){
   var n = norm(d.nama || ''), hit = null;
   KARTU_BAWAAN.some(function(k){ if (n.indexOf(k[0]) >= 0) { hit = k; return true; } });
@@ -1950,7 +1951,7 @@ function tumpukDompet(a){
     out += '<div class="ktc' + (depan ? ' depan' : '') + (gb ? ' kt-gb' : '') + '" data-act="kt-pilih" data-id="' + h(d.id) + '" style="top:' + (pos * KT_STRIP) + 'px;z-index:' + (pos + 1) + ';' + bg + '">' +
       '<span class="kt-pil"><span class="kt-nm">' + ico(d, 20) + '<b>' + h(d.nama) + '</b></span><span class="kt-sd num">' + (S.hide ? '••••••' : rp(v)) + '</span></span>' +
       (gb ? '' : '<span class="kt-isi" style="color:' + teks + '"><b class="kt-judul">' + h(d.nama) + '</b>' + (d.jenis === 'tunai' ? '' : '<span class="kt-chip"></span>') + '</span>') +
-      '<span class="kt-saldo" style="color:' + teks + '"><small>SALDO</small><b class="num">' + (S.hide ? 'Rp ••••••' : rp(v)) + '</b></span></div>';
+      '<span class="kt-saldo' + (teks === '#15120F' ? ' gelap' : '') + '" style="color:' + teks + '"><small>SALDO</small><b class="num">' + (S.hide ? 'Rp ••••••' : rp(v)) + '</b></span></div>';
   });
   return out + '</div><div class="kt-hint">Ketuk kartu untuk membuka · ketuk lagi untuk rincian</div>';
 }
