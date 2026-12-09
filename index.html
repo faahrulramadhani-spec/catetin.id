@@ -603,6 +603,32 @@ nav>button{position:relative}
 [data-rapat=ringkas] .bars7{height:104px}
 [data-rapat=ringkas] .hero{padding-bottom:58px}
 [data-rapat=ringkas] .g{width:146px;padding:10px}
+
+/* tumpukan kartu dompet */
+.pager{transition:height .3s ease}
+.kt-tambah{background:rgba(255,255,255,.16);color:inherit;border-radius:999px;padding:5px 12px;font-size:12px;font-weight:700;letter-spacing:0;text-transform:none}
+.kt-tumpuk{position:relative;margin-top:14px;display:flow-root}
+.kt-ruang{aspect-ratio:1.586}
+.ktc{position:absolute;left:0;right:0;aspect-ratio:1.586;border-radius:18px;background-size:cover;background-position:center;overflow:hidden;cursor:pointer;box-shadow:0 -3px 12px rgba(0,0,0,.28),0 1px 0 rgba(255,255,255,.12) inset;transition:top .42s cubic-bezier(.22,.8,.25,1)}
+.kt-pil{position:absolute;left:10px;right:10px;top:8px;display:flex;justify-content:space-between;gap:8px;z-index:2;transition:opacity .25s}
+.kt-nm,.kt-sd{display:inline-flex;align-items:center;gap:7px;height:30px;padding:0 12px 0 6px;border-radius:999px;background:rgba(18,16,14,.46);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:#fff;font-size:13px;min-width:0}
+.kt-nm b{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kt-nm .ic{flex:none}
+.kt-sd{padding:0 12px;font-weight:800;letter-spacing:.3px;flex:none}
+.ktc.depan .kt-pil{opacity:0;pointer-events:none}
+.kt-saldo{position:absolute;left:6.5%;bottom:10%;opacity:0;transition:opacity .3s .1s;z-index:2;text-shadow:0 1px 6px rgba(0,0,0,.25)}
+.kt-saldo small{display:block;font-size:11px;font-weight:800;letter-spacing:1.4px;opacity:.85}
+.kt-saldo b{display:block;font-size:26px;letter-spacing:-.5px;line-height:1.1}
+.ktc.depan .kt-saldo{opacity:1}
+.kt-isi{position:absolute;inset:0;padding:16px 18px;opacity:0;transition:opacity .3s .1s}
+.ktc.depan .kt-isi{opacity:1}
+.kt-judul{font-size:19px;letter-spacing:.4px}
+.kt-chip{position:absolute;left:18px;top:34%;width:42px;height:32px;border-radius:7px;background:linear-gradient(135deg,#F7DE95,#D8A83F);box-shadow:inset 0 0 0 1px rgba(0,0,0,.2)}
+.kt-hint{text-align:center;font-size:11px;opacity:.72;margin-top:8px}
+.kt-kosong{width:100%;margin-top:14px;padding:22px;border:2px dashed rgba(255,255,255,.5);border-radius:18px;color:inherit;font-weight:700;background:transparent}
+.kt-pv{margin:0 0 8px}
+.kt-pv img{width:100%;max-width:300px;aspect-ratio:1.586;object-fit:cover;border-radius:14px;display:block;box-shadow:0 4px 12px rgba(0,0,0,.18)}
+
 /* ---------- tema gelap ---------- */
 [data-tema=gelap]{--bg:#1C1820;--card:#27222C;--ink:#F3EDE4;--muted:#A99F93;--line:#3A333F;--soft:#342D3A;--sh:0 1px 2px rgba(0,0,0,.3),0 6px 18px rgba(0,0,0,.25);color-scheme:dark}
 [data-tema=gelap] nav{background:var(--card);border-color:var(--line)}
@@ -1895,6 +1921,95 @@ function pasangMetrik(){
     e.stopPropagation(); metrikGo(a, k);
   }, true);
 }
+
+/* ---------- tumpukan kartu dompet ---------- */
+var KT_STRIP = 46;
+function kartuGb(d){ return d && d.kartu && S.ikon[d.kartu] ? S.ikon[d.kartu] : ''; }
+function ktUrutan(a, ds){
+  var sel = (S.ktSel || {})[a], i = -1;
+  ds.forEach(function(d, k){ if (d.id === sel) i = k; });
+  if (i < 0) i = ds.length - 1;
+  return ds.filter(function(_, k){ return k !== i; }).concat([ds[i]]);
+}
+function tumpukDompet(a){
+  var sal = saldoMap(), ds = dompetAkun(a), n = ds.length;
+  if (!n) return '<button class="kt-kosong" data-act="katalog">+ Tambah dompet pertamamu</button>';
+  var urut = ktUrutan(a, ds), out = '<div class="kt-tumpuk" id="kt" data-a="' + h(a) + '"><div class="kt-ruang" style="margin-top:' + ((n - 1) * KT_STRIP) + 'px"></div>';
+  ds.forEach(function(d){
+    var pos = urut.indexOf(d), depan = pos === n - 1, gb = kartuGb(d), w = d.warna || '#A8977F', v = sal[d.id] || 0;
+    var teks = gb ? (d.kartuTeks || '#FFFFFF') : fg(w);
+    var bg = gb ? 'background-image:url(' + gb + ')' : 'background:linear-gradient(135deg,' + h(w) + ',color-mix(in srgb,' + h(w) + ' 62%,#000))';
+    out += '<div class="ktc' + (depan ? ' depan' : '') + (gb ? ' kt-gb' : '') + '" data-act="kt-pilih" data-id="' + h(d.id) + '" style="top:' + (pos * KT_STRIP) + 'px;z-index:' + (pos + 1) + ';' + bg + '">' +
+      '<span class="kt-pil"><span class="kt-nm">' + ico(d, 20) + '<b>' + h(d.nama) + '</b></span><span class="kt-sd num">' + (S.hide ? '••••••' : rp(v)) + '</span></span>' +
+      (gb ? '' : '<span class="kt-isi" style="color:' + teks + '"><b class="kt-judul">' + h(d.nama) + '</b>' + (d.jenis === 'tunai' ? '' : '<span class="kt-chip"></span>') + '</span>') +
+      '<span class="kt-saldo" style="color:' + teks + '"><small>SALDO</small><b class="num">' + (S.hide ? 'Rp ••••••' : rp(v)) + '</b></span></div>';
+  });
+  return out + '</div><div class="kt-hint">Ketuk kartu untuk membuka · ketuk lagi untuk rincian</div>';
+}
+function ktPilih(id){
+  var box = $('kt'); if (!box) return;
+  var a = box.getAttribute('data-a'), ds = dompetAkun(a), n = ds.length, urut0 = ktUrutan(a, ds);
+  if (urut0[n - 1] && urut0[n - 1].id === id) { S.dp = null; bukaDompetDetail(id); return; }
+  (S.ktSel || (S.ktSel = {}))[a] = id;
+  var urut = ktUrutan(a, ds);
+  [].forEach.call(box.querySelectorAll('.ktc'), function(c){
+    var d = D[c.getAttribute('data-id')], pos = urut.indexOf(d);
+    c.style.top = (pos * KT_STRIP) + 'px'; c.style.zIndex = pos + 1;
+    c.classList.toggle('depan', pos === n - 1);
+  });
+}
+/* tinggi pager mengikuti halaman yang tampil */
+function pasTinggiPager(){
+  var el = $('pager'); if (!el) return;
+  var i = S.heroPage || 0, pg = el.children[i]; if (pg) el.style.height = pg.offsetHeight + 'px';
+  var x = i * el.clientWidth; if (Math.abs(el.scrollLeft - x) > 2) el.scrollLeft = x;
+}
+/* olah gambar kartu: buang latar polos di sekeliling, potong rasio kartu, kompres */
+function olahKartu(src, done){
+  var img = new Image();
+  img.onload = function(){
+    var W0 = img.naturalWidth, H0 = img.naturalHeight, sc = Math.min(1, 600 / Math.max(W0, H0));
+    var c0 = document.createElement('canvas'); c0.width = Math.round(W0 * sc); c0.height = Math.round(H0 * sc);
+    var g0 = c0.getContext('2d'); g0.drawImage(img, 0, 0, c0.width, c0.height);
+    var px = g0.getImageData(0, 0, c0.width, c0.height).data, cw = c0.width, ch = c0.height;
+    var at = function(x, y){ var i = (y * cw + x) * 4; return [px[i], px[i + 1], px[i + 2]]; };
+    var bg = at(2, 2), beda = function(x, y){ var q = at(x, y); return Math.abs(q[0] - bg[0]) + Math.abs(q[1] - bg[1]) + Math.abs(q[2] - bg[2]) > 45; };
+    var baris = function(y){ var k = 0; for (var x = 0; x < cw; x += 2) if (beda(x, y)) k++; return k / (cw / 2) > .5; };
+    var kolom = function(x){ var k = 0; for (var y = 0; y < ch; y += 2) if (beda(x, y)) k++; return k / (ch / 2) > .5; };
+    var y0 = 0, y1 = ch - 1, x0 = 0, x1 = cw - 1;
+    while (y0 < ch / 3 && !baris(y0)) y0++; while (y1 > ch * 2 / 3 && !baris(y1)) y1--;
+    while (x0 < cw / 3 && !kolom(x0)) x0++; while (x1 > cw * 2 / 3 && !kolom(x1)) x1--;
+    var sx = x0 / sc, sy = y0 / sc, sw = (x1 - x0 + 1) / sc, sh = (y1 - y0 + 1) / sc, R = 1.586;
+    if (sw / sh > R) { var nw = sh * R; sx += (sw - nw) / 2; sw = nw; } else { var nh = sw / R; sy += (sh - nh) / 2; sh = nh; }
+    var hasil = '', teks = '#FFFFFF';
+    [760, 680, 600, 520].some(function(W){
+      var H = Math.round(W / R), c = document.createElement('canvas'); c.width = W; c.height = H;
+      var g = c.getContext('2d'); g.drawImage(img, sx, sy, sw, sh, 0, 0, W, H);
+      var d = g.getImageData(Math.round(W * .06), Math.round(H * .72), Math.round(W * .4), Math.round(H * .2)).data, L = 0;
+      for (var i = 0; i < d.length; i += 4) L += .299 * d[i] + .587 * d[i + 1] + .114 * d[i + 2];
+      teks = L / (d.length / 4) > 150 ? '#15120F' : '#FFFFFF';
+      for (var q = .9; q >= .5; q -= .05) { hasil = c.toDataURL('image/jpeg', q); if (hasil.length <= 46000) return true; }
+      return false;
+    });
+    done(hasil, teks);
+  };
+  img.src = src;
+}
+function unggahKartu(input){
+  var file = input.files && input.files[0]; if (!file) return;
+  var rd = new FileReader();
+  rd.onload = function(){
+    input.value = ''; $('kt-pv').innerHTML = '<span class="typing">Menyiapkan gambar…</span>';
+    olahKartu(rd.result, function(data, teks){
+      call('simpanIkon', data).then(function(id){
+        S.ikon[id] = data; $('f_kartu').value = id; $('f_kartuTeks').value = teks;
+        $('kt-pv').innerHTML = '<img src="' + data + '" alt="">'; $('kt-hapus').classList.remove('hidden');
+        toast('Gambar kartu terpasang. Jangan lupa Simpan.');
+      }).catch(function(e){ $('kt-pv').innerHTML = ''; toast(msg(e)); });
+    });
+  };
+  rd.readAsDataURL(file);
+}
 function heroHome(a, total, tab, masuk, keluar){
   var nm = A[S.me] ? A[S.me].nama : '', pg = S.heroPage || 0, sal = saldoMap(), ds = dompetAkun(a);
   var utang = ds.filter(function(d){ return d.jenis === 'kredit'; }).reduce(function(x, d){ return x + Math.min(0, sal[d.id] || 0); }, 0);
@@ -1907,8 +2022,8 @@ function heroHome(a, total, tab, masuk, keluar){
     '<span class="mnav"><button data-act="bulan" data-v="-1" aria-label="Bulan sebelumnya">\u2039</button><button data-act="bulan" data-v="1" aria-label="Bulan berikutnya">\u203A</button></span></div>' +
     tumpukMetrik(a, total, tab, masuk, keluar) + '</div>';
   // halaman 2: total saldo + dompet
-  var p2 = '<div class="pg"><div class="h-l2"><span>Total saldo · ' + ds.length + ' dompet</span></div><div class="h-v num">' + uang(total) + eyeBtn() + '</div>' +
-        '<div class="h-sub">' + (tab > 0 ? 'termasuk tabungan ' + uang(tab) : 'semua dompet ' + h(A[a].nama)) + (utang < 0 && tab > 0 ? ' · tagihan kredit ' + uang(-utang) : '') + '</div><div class="deckw" id="deckw">' + deckInner(a) + '</div>' +
+  var p2 = '<div class="pg"><div class="h-l2"><span>Total saldo · ' + ds.length + ' dompet</span><button class="kt-tambah" data-act="katalog">+ Dompet</button></div><div class="h-v num">' + uang(total) + eyeBtn() + '</div>' +
+        '<div class="h-sub">' + (tab > 0 ? 'termasuk tabungan ' + uang(tab) : 'semua dompet ' + h(A[a].nama)) + (utang < 0 && tab > 0 ? ' · tagihan kredit ' + uang(-utang) : '') + '</div>' + tumpukDompet(a) +
     '<div class="h-slim"><div><small>Bebas dipakai</small><b class="num">' + uang(total - tab) + '</b></div>' +
     (utang < 0 ? '<div><small>Tagihan kredit</small><b class="num">' + uang(-utang) + '</b></div>' : '<div><small>Di tabungan</small><b class="num">' + uang(tab) + '</b></div>') + '</div></div>';
   html += '<div class="pager" id="pager">' + p1 + p2 + '</div><div class="dots"><i class="' + (pg === 0 ? 'on' : '') + '"></i><i class="' + (pg === 1 ? 'on' : '') + '"></i></div></div>';
@@ -1916,14 +2031,19 @@ function heroHome(a, total, tab, masuk, keluar){
 }
 function pasangPager(){
   var el = $('pager'); if (!el) return;
-  var w = el.clientWidth; el.scrollLeft = (S.heroPage || 0) * w;
+  var w = el.clientWidth; el.scrollLeft = (S.heroPage || 0) * w; pasTinggiPager();
+  if (window.ResizeObserver) { var ro = new ResizeObserver(function(){ if (document.body.contains(el)) pasTinggiPager(); else ro.disconnect(); }); [].forEach.call(el.children, function(c){ ro.observe(c); }); }
   var t = null;
+  el.addEventListener('touchstart', function(){ el._tarik = true; el._sentuh = Date.now(); }, {passive:true});
+  el.addEventListener('touchend', function(){ el._tarik = false; el._sentuh = Date.now(); }, {passive:true});
+  el.addEventListener('wheel', function(){ el._sentuh = Date.now(); }, {passive:true});
   el.addEventListener('scroll', function(){
     clearTimeout(t);
     t = setTimeout(function(){
       var p = Math.round(el.scrollLeft / Math.max(1, el.clientWidth));
+      if (Date.now() - (el._sentuh || 0) > 1500 && !el._tarik) { pasTinggiPager(); return; }
       if (p !== S.heroPage) {
-        S.heroPage = p; store('kk_hpg', String(p));
+        S.heroPage = p; store('kk_hpg', String(p)); pasTinggiPager();
         [].forEach.call(document.querySelectorAll('.htabs button'), function(b, i){ b.classList.toggle('on', i === p); });
         [].forEach.call(document.querySelectorAll('.hero .dots i'), function(b, i){ b.classList.toggle('on', i === p); });
       }
@@ -3152,6 +3272,10 @@ function fieldHtml(f, v){
   }
   if (f.type === 'iconpick') return '<input type="hidden" id="' + id + '" value="' + h(v || '') + '"><div class="igrid">' + ICON_LIST.map(function(k){ return '<button type="button" class="ib ' + (k === v ? 'on' : '') + '" data-act="pick-icon" data-k="' + f.k + '" data-v="' + k + '" aria-label="' + k + '">' + svgIc(k, 24) + '</button>'; }).join('') + '</div>';
   if (f.type === 'kata') return '<textarea class="inp" id="' + id + '" placeholder="pisahkan dengan koma">' + h((v || []).join(', ')) + '</textarea>';
+  if (f.type === 'kartu') { var tk = (S.form.data || {}).kartuTeks || ''; return '<input type="hidden" id="' + id + '" value="' + h(v || '') + '"><input type="hidden" id="f_kartuTeks" value="' + h(tk) + '">' +
+    '<div class="kt-pv" id="kt-pv">' + (v && S.ikon[v] ? '<img src="' + S.ikon[v] + '" alt="">' : '') + '</div><div class="icon-edit">' +
+    '<label class="up">🖼️ ' + (v ? 'Ganti gambar kartu' : 'Pilih gambar kartu') + '<input type="file" accept="image/*" data-kartu="1" style="display:none"></label>' +
+    '<button type="button" class="chip plain' + (v ? '' : ' hidden') + '" id="kt-hapus" data-act="hapus-kartu">Hapus gambar</button></div>'; }
   if (f.type === 'ikon') return '<input type="hidden" id="' + id + '" value="' + h(v || '') + '"><div class="icon-edit">' +
     '<label class="up">📷 ' + (v ? 'Ganti foto' : 'Pilih foto dari galeri') + '<input type="file" accept="image/*" data-ikon="' + f.k + '" style="display:none"></label>' +
     '<button type="button" class="chip plain' + (v ? '' : ' hidden') + '" id="crop_' + f.k + '" data-act="crop-ikon" data-k="' + f.k + '">✂️ Atur posisi</button>' +
@@ -3164,6 +3288,7 @@ function bacaForm(){
     var el = $('f_' + f.k); if (!el) return;
     if (f.type === 'money') d[f.k] = digits(el.value);
     else if (f.type === 'kata') d[f.k] = el.value.split(/[,\n]/).map(function(s){ return norm(s).trim(); }).filter(function(s, i, arr){ return s && arr.indexOf(s) === i; });
+    else if (f.type === 'kartu') { d.kartu = el.value; d.kartuTeks = $('f_kartuTeks') ? $('f_kartuTeks').value : ''; }
     else d[f.k] = el.value.trim();
   });
   return d;
@@ -3196,6 +3321,7 @@ function editDompet(id, inst){
     fields:[{k:'ikon', label:'Foto / logo', type:'ikon'},
       {k:'nama', label:'Nama', max:30, ph:'cth: Bank Jago'}, {k:'inisial', label:'Inisial (tampil bila tanpa foto)', max:3, ph:'JGO'},
       {k:'jenis', label:'Jenis', type:'select', opts:JENIS}, {k:'warna', label:'Warna lencana', type:'color'},
+      {k:'kartu', label:'Gambar kartu (opsional)', type:'kartu', hint:'Rasio kartu ATM, tanpa tulisan saldo. Latar gelap di sekeliling dipotong otomatis.'},
       {k:'saldoAwal', label:'Saldo awal', type:'money', hint:'Saldo saat mulai memakai aplikasi. Untuk kartu kredit/paylater isi 0.'},
       {k:'kata', label:'Kata kunci chat', type:'kata', hint:'Kata yang kamu ketik untuk dompet ini, cth: jago, bank jago'}],
     onSave:function(d){
@@ -3695,6 +3821,8 @@ document.addEventListener('click', function(e){
     case 'hapus-tx': hapusTxKlik(el); break;
     case 'kantong-detail': bukaKantongDetail(id); break;
     case 'dompet-detail': S.dp = null; bukaDompetDetail(id); break;
+    case 'kt-pilih': ktPilih(id); break;
+    case 'hapus-kartu': $('f_kartu').value = ''; $('f_kartuTeks').value = ''; $('kt-pv').innerHTML = ''; $('kt-hapus').classList.add('hidden'); break;
     case 'dp-bulan': bukaDompetDetail(S.dp.did, v, ''); break;
     case 'dp-buka': bukaDompetDetail(S.dp.did, S.dp.m, S.dp.buka === v ? '' : v); setTimeout(function(){ var e = document.querySelector('.dp-det'); if (e) e.scrollIntoView({behavior:'smooth', block:'nearest'}); }, 60); break;
     case 'tambah': bukaTambah(); break;
@@ -3871,6 +3999,7 @@ document.addEventListener('input', function(e){
 document.addEventListener('change', function(e){
   var t = e.target; if (!t.getAttribute) return;
   if (t.getAttribute('data-ikon')) unggahIkon(t);
+  if (t.getAttribute('data-kartu')) unggahKartu(t);
   else if (t.getAttribute('data-mofoto')) tambahFotoMomen(t.files);
   else if (t.id === 'lap-kat') { S.lap.kat = t.value; render(); }
   else if (t.id === 'lap-dari' || t.id === 'lap-sampai') { S.lap.dari = $('lap-dari').value; S.lap.sampai = $('lap-sampai').value; render(); }
