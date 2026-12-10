@@ -741,46 +741,54 @@ nav>button.on svg{stroke:#fff;background:var(--acc);box-shadow:0 4px 10px color-
 .jt-v small{font-size:11.5px;color:var(--muted)}
 .jt-v small.out{color:var(--tomat)}
 .mtw{margin-top:14px}
-/* Dompet pouch — Cognac + jahitan krem + finger notch */
-.dp{position:relative;margin-top:14px;padding:16px 12px 14px;border-radius:22px;background:
-  radial-gradient(ellipse at 30% 10%,rgba(205,145,85,.42),transparent 55%),
-  radial-gradient(ellipse at 75% 90%,rgba(85,42,22,.45),transparent 50%),
-  linear-gradient(172deg,#A86337 0%,#7C4324 48%,#5A2F18 100%);
-  box-shadow:inset 0 2px 1px rgba(255,220,170,.22),inset 0 -8px 20px rgba(0,0,0,.4),inset 2px 0 6px rgba(0,0,0,.22),inset -2px 0 6px rgba(0,0,0,.22),0 14px 30px rgba(50,25,10,.5);border:1px solid rgba(70,38,18,.9)}
-/* Jahitan krem di tepi */
-.dp:before{content:"";position:absolute;inset:7px;border-radius:17px;border:1.2px dashed #E8D4B0;opacity:.72;pointer-events:none;z-index:1}
-/* Highlight tipis di tepi atas (pantulan cahaya) */
-.dp:after{content:"";position:absolute;top:0;left:14%;right:14%;height:1px;background:linear-gradient(90deg,transparent,rgba(255,235,200,.55),transparent);pointer-events:none;z-index:3}
+/* Dompet kulit realistis: kulit cokelat tua bertekstur, jahitan krem, kantong berlekuk U */
+.dp{position:relative;overflow:hidden;margin-top:14px;padding:22px 14px 14px;border-radius:20px;background:
+  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .16 0 0 0 0 .09 0 0 0 0 .04 0 0 0 .5 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='m'%3E%3CfeTurbulence type='turbulence' baseFrequency='.045 .09' numOctaves='2' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 .1 0 0 0 0 .05 0 0 0 0 .02 0 0 0 .28 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23m)'/%3E%3C/svg%3E"),
+  radial-gradient(ellipse at 22% 8%,rgba(160,105,62,.55),transparent 55%),
+  radial-gradient(ellipse at 85% 95%,rgba(20,10,4,.55),transparent 55%),
+  linear-gradient(170deg,#6B4429 0%,#4E301C 50%,#3A2214 100%);
+  border:1.5px solid #24140A;
+  box-shadow:inset 0 2px 1px rgba(255,214,160,.28),inset 0 0 0 4px rgba(30,16,6,.35),inset 0 -10px 22px rgba(0,0,0,.45),0 16px 32px rgba(20,10,4,.55),0 3px 6px rgba(0,0,0,.35)}
+.dp:before{content:"";position:absolute;inset:7px;border-radius:14px;border:2.2px dashed #E7CFA4;opacity:.9;pointer-events:none;z-index:12;filter:drop-shadow(0 1.2px 0 rgba(0,0,0,.55))}
+.dp:after{content:"";position:absolute;inset:3px;border-radius:17px;box-shadow:inset 0 0 0 1px rgba(255,220,170,.12);pointer-events:none;z-index:12}
 .dp-in{position:relative;z-index:2}
-.mt{position:relative;height:208px}
-.mtc{position:absolute;overflow:visible;cursor:pointer;color:#FFF8EC;transition:top .42s cubic-bezier(.22,.8,.25,1),left .42s cubic-bezier(.22,.8,.25,1),right .42s cubic-bezier(.22,.8,.25,1),height .42s cubic-bezier(.22,.8,.25,1),opacity .35s;border:1px solid rgba(255,255,255,.14);box-shadow:0 4px 10px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.2)}
-.mtc .c1{position:absolute;width:90px;height:90px;border-radius:50%;background:rgba(255,255,255,.1);left:-20px;top:-32px;pointer-events:none;z-index:1}
-.mtc .c2{position:absolute;width:130px;height:130px;border-radius:50%;background:rgba(255,255,255,.08);right:-35px;bottom:-55px;pointer-events:none;z-index:1}
-/* Finger notch — setengah lingkaran di tengah atas strip, kesan "tempat narik kartu" */
-.mtc .notch{position:absolute;top:0;left:50%;transform:translateX(-50%);width:36px;height:9px;background:radial-gradient(ellipse at top,#3A2010 60%,transparent 70%);border-radius:0 0 30px 30px;z-index:5;pointer-events:none;box-shadow:inset 0 -1px 0 rgba(0,0,0,.35)}
-.mtc.p0 .notch{display:none}
-/* Kartu paling depan — rounded semua sudut, menongol dari atas dompet */
-.mtc.p0{top:0;left:2px;right:2px;height:122px;z-index:10;border-radius:14px;overflow:hidden}
-/* Strip bawah — rounded atas saja, lebar menyempit (kesan pocket lebih dalam) */
-.mtc.p1{top:130px;left:6px;right:6px;height:34px;z-index:9;border-radius:12px 12px 2px 2px;overflow:hidden}
-.mtc.p2{top:170px;left:10px;right:10px;height:34px;z-index:8;border-radius:12px 12px 2px 2px;overflow:hidden}
-.mtc.phd{top:170px;left:10px;right:10px;height:34px;z-index:7;opacity:0;pointer-events:none;border-radius:12px 12px 2px 2px}
-/* Bayangan halus di bawah tiap strip — kesan kartu tertancap ke slot */
-.mtc.p1:after,.mtc.p2:after{content:"";position:absolute;left:8px;right:8px;bottom:-5px;height:7px;background:radial-gradient(ellipse at center,rgba(0,0,0,.6),transparent 70%);border-radius:50%;z-index:-1;pointer-events:none}
-.mtc .sl{position:absolute;left:0;right:0;top:0;height:100%;padding:8px 18px;display:flex;justify-content:space-between;align-items:center;font-size:10px;font-weight:800;letter-spacing:.5px;transition:opacity .25s;z-index:3;color:#FFF8EC}
+.mt{position:relative;height:262px}
+.mtc{position:absolute;left:10px;right:10px;overflow:hidden;cursor:pointer;color:#FFF8EC;border-radius:13px;transition:top .45s cubic-bezier(.22,.8,.25,1),opacity .35s;border:1px solid rgba(255,255,255,.16);box-shadow:0 3px 8px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.22)}
+.mtc:before{content:"";position:absolute;inset:0;background:linear-gradient(115deg,rgba(255,255,255,.16) 0%,rgba(255,255,255,0) 38%,rgba(255,255,255,0) 62%,rgba(255,255,255,.07) 100%);pointer-events:none;z-index:1}
+.mtc .c1{position:absolute;width:90px;height:90px;border-radius:50%;background:rgba(255,255,255,.07);right:30%;top:-40px;pointer-events:none;z-index:1}
+.mtc .c2{position:absolute;width:150px;height:150px;border-radius:50%;background:rgba(255,255,255,.07);right:-40px;top:20px;pointer-events:none;z-index:1}
+.mtc .notch{display:none}
+.mtc.p0{top:0;height:132px;z-index:1}
+.mtc.p1{top:117px;height:70px;z-index:3}
+.mtc.p2{top:160px;height:70px;z-index:5}
+.mtc.phd{top:160px;height:70px;z-index:0;opacity:0;pointer-events:none}
+.mtc .sl{position:absolute;left:0;right:0;top:0;height:30px;padding:0 16px;display:flex;justify-content:space-between;align-items:center;font-size:10.5px;font-weight:800;letter-spacing:.9px;transition:opacity .25s;z-index:3;color:#FFF8EC;text-shadow:0 1px 1px rgba(0,0,0,.35)}
+.mtc .sl .num{font-size:12.5px;letter-spacing:.3px;font-weight:800;opacity:.9}
 .mtc.p0 .sl{opacity:0}
-.mtc .sl .num{font-size:12.5px;letter-spacing:0;font-weight:800}
-.mtc .fc{position:absolute;inset:0;padding:14px 18px;display:flex;flex-direction:column;justify-content:center;transition:opacity .34s;z-index:2}
+.mtc .fc{position:absolute;left:0;right:0;top:0;height:108px;padding:12px 18px;display:flex;flex-direction:column;justify-content:center;transition:opacity .34s;z-index:2}
 .mtc:not(.p0) .fc{opacity:0}
-.mtc .fc small{display:block;font-size:10.5px;font-weight:800;letter-spacing:.6px;opacity:.95;margin-bottom:4px}
-.mtc .fc b{display:block;font-size:28px;letter-spacing:-.6px;line-height:1.05;white-space:nowrap}
-.mtc .fc .sb{display:flex;align-items:center;gap:8px;font-size:11px;opacity:.9;margin-top:5px}
+.mtc .fc small{display:block;font-size:10.5px;font-weight:800;letter-spacing:1.4px;color:#E9C98A;margin-bottom:4px}
+.mtc .fc b{display:block;font-size:27px;letter-spacing:-.4px;line-height:1.05;white-space:nowrap}
+.mtc .fc .sb{display:flex;align-items:center;gap:8px;font-size:11px;opacity:.88;margin-top:6px}
 .mtc .fc .eye{margin-left:auto;background:rgba(0,0,0,.24);border-radius:50%;width:26px;height:26px;display:grid;place-items:center;color:#FFF8EC}
-/* GAJIAN di dalam pouch bagian bawah */
-.gaj{display:flex;justify-content:space-between;align-items:center;padding:12px 8px 2px 10px;color:#F0E0C0;margin-top:14px;position:relative}
-.gaj:before{content:"";position:absolute;top:0;left:14px;right:14px;height:0;border-top:1px dashed rgba(232,212,176,.4)}
-.gaj small{display:block;font-size:10px;font-weight:800;letter-spacing:.7px;opacity:.72;margin-bottom:2px;color:#E8D4B0}
-.gaj b{display:block;font-size:14px;font-weight:700}
+/* kantong kulit berlekuk U */
+.kn{position:absolute;left:-12.5px;right:-12.5px;bottom:-12.5px;border-top:0;pointer-events:none;filter:drop-shadow(0 -3px 3px rgba(0,0,0,.5)) drop-shadow(0 -1px 0 rgba(0,0,0,.4))}
+.kn i{position:absolute;inset:0;background:
+  linear-gradient(180deg,rgba(255,210,150,.34) 0,rgba(255,210,150,0) 2.5px,rgba(0,0,0,.25) 3px,rgba(0,0,0,0) 14px),
+  radial-gradient(ellipse 52px 17px at 50% 0,rgba(0,0,0,0) 96%,rgba(255,210,150,.34) 99%,rgba(255,210,150,0) 118%),
+  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .16 0 0 0 0 .09 0 0 0 0 .04 0 0 0 .5 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='m'%3E%3CfeTurbulence type='turbulence' baseFrequency='.045 .09' numOctaves='2' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 .1 0 0 0 0 .05 0 0 0 0 .02 0 0 0 .28 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23m)'/%3E%3C/svg%3E"),
+  linear-gradient(180deg,var(--k1),var(--k2));
+  -webkit-mask:radial-gradient(ellipse 52px 17px at 50% 0,transparent 97%,#000 100%);mask:radial-gradient(ellipse 52px 17px at 50% 0,transparent 97%,#000 100%)}
+.kn.k1{top:106px;z-index:2;--k1:#5E3B23;--k2:#3E2616}
+.kn.k2{top:149px;z-index:4;--k1:#62402A;--k2:#422818}
+.kn.k3{top:192px;z-index:6;--k1:#5A3922;--k2:#3B2314;border-radius:0 0 18px 18px}
+.kn.k3 i{border-radius:0 0 18px 18px}
+/* GAJIAN di kantong paling bawah */
+.gaj{position:absolute;left:10px;right:8px;bottom:6px;z-index:7;display:flex;justify-content:space-between;align-items:flex-end;color:#F3E2C2}
+.gaj small{display:block;font-size:10px;font-weight:800;letter-spacing:1.3px;color:#E2C796;margin-bottom:3px;text-shadow:0 1px 0 rgba(0,0,0,.5)}
+.gaj b{display:block;font-size:17px;font-weight:700;letter-spacing:-.2px;text-shadow:0 1px 1px rgba(0,0,0,.5)}
+.gaj-bar{width:112px;height:9px;border-radius:9px;margin-bottom:7px;background:#20120A;box-shadow:inset 0 1px 2px rgba(0,0,0,.8),0 1px 0 rgba(255,210,150,.18);overflow:hidden}
+.gaj-bar i{display:block;height:100%;border-radius:9px;background:linear-gradient(180deg,#F6DE9A,#C99A45 60%,#9C722C);box-shadow:inset 0 1px 0 rgba(255,255,255,.5)}
 .mgaj{display:none}
 .deckw{margin-top:10px}
 .deck{position:relative;height:212px}
@@ -1919,7 +1927,10 @@ function metrikInner(a, i, it){
       '<span class="sl"><span>' + h(x.lbl) + '</span><span class="num">' + uangK(x.v) + '</span></span>' +
       '<span class="fc"><small>' + h(x.lbl) + '</small><b class="num">' + uangK(x.v) + '</b><span class="sb">' + x.sub + eyeBtn() + '</span></span></div>';
   });
-  out += '</div><div class="gaj"><div><small>GAJIAN</small><b>' + (sh > 0 ? sh + ' hari lagi' : 'hari ini') + '</b></div></div></div></div>';
+  var tot = Math.max(1, Math.round((tglObj(m.akhir) - tglObj(m.mulai)) / 864e5) + 1), jalan = Math.max(0, Math.min(1, 1 - sh / tot));
+  out += '<div class="kn k1"><i></i></div><div class="kn k2"><i></i></div><div class="kn k3"><i></i></div>' +
+    '<div class="gaj"><div><small>GAJIAN ·</small><b>' + (sh > 0 ? sh + ' hari lagi' : 'hari ini') + '</b></div><span class="gaj-bar"><i style="width:' + Math.round(jalan * 100) + '%"></i></span></div>' +
+    '</div></div></div>';
   return out;
 }
 function metrikGo(a, k){
@@ -1927,7 +1938,7 @@ function metrikGo(a, k){
   (S.mtrK || (S.mtrK = {}))[a] = k;
   var el = w.querySelector('.mt'); if (!el) return;
   var cards = el.querySelectorAll('.mtc'); var n = cards.length;
-  var pos = function(j){ var d = (j - k + n) % n; if (d === 0) return 'p0'; if (d <= 3) return 'p' + d; return 'phd'; };
+  var pos = function(j){ var d = (j - k + n) % n; return d === 0 ? 'p0' : d === 1 ? 'p1' : d === 2 ? 'p2' : 'phd'; };
   cards.forEach(function(c, j){ c.classList.remove('p0','p1','p2','p3','phd'); c.classList.add(pos(j)); });
 }
 function pasangMetrik(){
