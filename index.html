@@ -639,6 +639,22 @@ nav>button{position:relative}
 .k3c .kt-saldo{left:7%;bottom:9%}
 .k3c .kt-saldo b{font-size:19px}
 .k3c .kt-saldo small{font-size:9px;letter-spacing:1.2px}
+.k3c .kt-saldo.kt-emas{left:23%;bottom:6.5%;text-shadow:0 1px 0 rgba(255,240,190,.55)}
+.kt-emas em{display:block;font-style:normal;font-size:11.5px;font-weight:700;opacity:.82;margin-top:1px}
+.em-hero{border-radius:20px;padding:18px;margin-bottom:12px;color:#3B2A05;background:linear-gradient(135deg,#F6DE8A,#D9AE3F 55%,#B88A22);box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 6px 16px rgba(150,110,20,.28)}
+.em-hero small{display:block;font-size:11px;font-weight:800;letter-spacing:1.3px;opacity:.75}
+.em-hero b{display:block;font-size:34px;letter-spacing:-.8px;line-height:1.1;margin:2px 0}
+.em-hero .em-rp{font-weight:700;font-size:15px}
+.em-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.em-grid div{background:var(--card);border-radius:16px;padding:12px 14px;box-shadow:var(--sh)}
+.em-grid small{display:block;font-size:11.5px;color:var(--muted);margin-bottom:2px}
+.em-grid b{font-size:15.5px}
+.em-aksi{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.em-aksi .btn{margin:0}
+.em-log{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line);font-size:13.5px}
+.em-log:first-child{border-top:0}
+.em-log .em-g{font-weight:800;min-width:74px}.em-log .em-g.in{color:var(--hijau,#2E8C85)}.em-log .em-g.out{color:var(--tomat)}
+.em-log .em-m{flex:1;min-width:0;color:var(--muted);font-size:12.5px}
 .k3c.depan .kt-saldo,.k3c.depan .kt-isi{opacity:1}
 .k3c .kt-judul{font-size:15px}
 .k3c .kt-chip{width:32px;height:24px;left:14px}
@@ -1026,7 +1042,7 @@ var PAL = ['#D9573B','#C98A4B','#E5A93A','#7FA071','#2E8C85','#5FA8C9','#2C3E6B'
 var BULAN = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
 var HARI = ['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
 var JENIS = [['tunai','Tunai'],['bank','Bank'],['bankdigital','Bank Digital'],['ewallet','E-Wallet / QR'],['uangelektronik','Kartu Uang Elektronik'],
-             ['investasi','Investasi'],['kripto','Kripto'],['kredit','Kartu Kredit / Paylater'],['tabungan','Tabungan'],['lainnya','Lainnya']];
+             ['investasi','Investasi'],['emas','Emas / Logam Mulia'],['kripto','Kripto'],['kredit','Kartu Kredit / Paylater'],['tabungan','Tabungan'],['lainnya','Lainnya']];
 var PERIODE = [['harian','Harian','Hari ini'],['mingguan','Mingguan','Minggu ini'],['bulanan','Bulanan','Bulan ini']];
 
 /* Katalog wallet: [id, nama, jenis, (tidak dipakai), warna, inisial, kata kunci]
@@ -1082,6 +1098,7 @@ var KATALOG = [
   ['kredivo','Kredivo','kredit','kredivo.com','#F26E21','KRD',['kredivo']],
   ['akulaku','Akulaku','kredit','akulaku.com','#E3242B','AKL',['akulaku']],
   ['gopaylater','GoPayLater','kredit','gopay.co.id','#00AED6','GPL',['gopaylater','paylater']],
+  ['emas','Tabungan Emas','emas','','#C9A227','EMS',['emas','tabungan emas','logam mulia','antam']],
   ['lainnya','Lainnya','lainnya','','#A8977F','',[]]
 ];
 var KAT = {}; KATALOG.forEach(function(k){ KAT[k[0]] = {id:k[0], nama:k[1], jenis:k[2], domain:k[3], warna:k[4], inisial:k[5], kata:k[6]}; });
@@ -1208,6 +1225,24 @@ function txRingkasan(t){
 }
 
 /* ---------- hitungan ---------- */
+/* Sekali jalan: dompet Tabungan Emas Mandiri milik Fahrul (beli 0,02 gr Rp46.300 pada 4 Des 2026, nilai Rp45.000 per 10 Des 2026) */
+function siapkanEmasFahrul(){
+  if (S.cfg.emasSiap) return false;
+  var ak = S.cfg.akun.filter(function(a){ return !a.bersama && /fahrul/i.test(a.nama); })[0];
+  S.cfg.emasSiap = true;
+  if (!ak) return true;
+  if (S.cfg.dompet.some(function(d){ return d.akun === ak.id && d.jenis === 'emas'; })) return true;
+  S.cfg.dompet.push({id:uid('d'), akun:ak.id, nama:'Tabungan Emas', inst:'emas', jenis:'emas', inisial:'EMS', icon:'', warna:'#C9A227', saldoAwal:0,
+    gram:0.02, modalAwal:46300, hargaGram:2250000, hargaTgl:'2026-12-10', emasLog:[], kata:['emas','tabungan emas','emas mandiri','hrta gold']});
+  indeks();
+  return true;
+}
+function isEmas(d){ return !!d && d.jenis === 'emas'; }
+function angkaGr(v){ var n = parseFloat(String(v == null ? '' : v).replace(/[^\d,.-]/g, '').replace(',', '.')); return isFinite(n) ? n : 0; }
+function gramEmas(d){ return Math.round(((Number(d.gram) || 0) + (d.emasLog || []).reduce(function(x, l){ return x + (Number(l.gram) || 0); }, 0)) * 10000) / 10000; }
+function fmtGr(x){ return (Number(x) || 0).toLocaleString('id-ID', {maximumFractionDigits:4}) + ' gr'; }
+function modalEmas(d){ return (Number(d.modalAwal) || 0) + (d.emasLog || []).reduce(function(x, l){ return x + (l.gram > 0 ? 1 : -1) * (Number(l.rp) || 0); }, 0); }
+function totalEmas(a){ var sal = saldoMap(); return dompetAkun(a).filter(isEmas).reduce(function(x, d){ return x + Math.max(0, sal[d.id] || 0); }, 0); }
 function saldoMap(){
   var m = {};
   S.cfg.dompet.forEach(function(d){ m[d.id] = Number(d.saldoAwal) || 0; });
@@ -1216,6 +1251,7 @@ function saldoMap(){
     else if (t.jenis === 'Pengeluaran') m[t.dompet] = (m[t.dompet] || 0) - t.jumlah;
     else { m[t.dompet] = (m[t.dompet] || 0) - t.jumlah; m[t.tujuan] = (m[t.tujuan] || 0) + t.jumlah; }
   });
+  S.cfg.dompet.forEach(function(d){ if (isEmas(d)) m[d.id] = Number(d.hargaGram) ? Math.round(gramEmas(d) * Number(d.hargaGram)) : modalEmas(d); });
   return m;
 }
 function terkait(t, a){ return t.akun === a || (t.tujuan && D[t.tujuan] && D[t.tujuan].akun === a); }
@@ -1425,7 +1461,7 @@ function terimaAwal(d, dariCache){
   if (!d || d.status !== 'ok') return;
   var awal = !S.cfg;
   terima(d); S.me = d.me; S.email = d.email; siapkanSeen();
-  if (!dariCache) { var mg1 = migrasiSub(), mg2 = migrasiAng(), mg3 = migrasiHewan(); if (mg1 || mg2 || mg3) simpanCfg(true); if (S.migInfo && S.migInfo.length) setTimeout(function(){ toast('Anggaran lama dipindah: ' + S.migInfo.join(', ')); S.migInfo = null; }, 900); }
+  if (!dariCache) { var mg1 = migrasiSub(), mg2 = migrasiAng(), mg3 = migrasiHewan(), mg4 = siapkanEmasFahrul(); if (mg1 || mg2 || mg3 || mg4) simpanCfg(true); if (S.migInfo && S.migInfo.length) setTimeout(function(){ toast('Anggaran lama dipindah: ' + S.migInfo.join(', ')); S.migInfo = null; }, 900); }
   if (!S.akun || !A[S.akun]) S.akun = S.me;
   if (!S.month) S.month = ym(today());
   if (!S.chat.length) sapa();
@@ -1954,12 +1990,14 @@ function pasangMetrik(){
 
 /* ---------- tumpukan kartu dompet ---------- */
 var KT_STRIP = 50;
-var KARTU_BAWAAN = [['jago','jago','#15120F'],['mandiri','mandiri','#FFFFFF'],['bni','bni','#15120F'],['kaltim','kaltim','#FFFFFF'],['bpd kaltim','kaltim','#FFFFFF'],['bibit','bibit','#FFFFFF'],[' bri','bri','#FFFFFF'],[' britama','bri','#FFFFFF'],['shopee','shopee','#FFFFFF'],['tunai','tunai','#8A1C2B'],['cash','tunai','#8A1C2B']];
+var KARTU_BAWAAN = [['jago','jago','#15120F'],['mandiri','mandiri','#FFFFFF'],['bni','bni','#15120F'],['kaltim','kaltim','#FFFFFF'],['bpd kaltim','kaltim','#FFFFFF'],['bibit','bibit','#FFFFFF'],[' bri','bri','#FFFFFF'],[' britama','bri','#FFFFFF'],['shopee','shopee','#FFFFFF'],['emas','emas','#3B2A05'],['tunai','tunai','#8A1C2B'],['cash','tunai','#8A1C2B']];
 function kartuBawaan(d){
   var n = norm(d.nama || ''), hit = null, pemilik = norm((A[d.akun] || {}).nama || '');
+  if (d.jenis === 'emas') return {src:'kartu/emas.jpg', teks:'#3B2A05'};
   if (n.indexOf('bni') >= 0 && pemilik.indexOf('fahrul') >= 0) return {src:'kartu/bni-k1.jpg', teks:'#15120F'};
   KARTU_BAWAAN.some(function(k){ if (n.indexOf(k[0]) >= 0) { hit = k; return true; } });
   if (!hit && d.jenis === 'tunai') hit = KARTU_BAWAAN.filter(function(k){ return k[1] === 'tunai'; })[0];
+  if (!hit && d.jenis === 'emas') hit = KARTU_BAWAAN.filter(function(k){ return k[1] === 'emas'; })[0];
   return hit ? {src:'kartu/' + hit[1] + '.jpg', teks:hit[2]} : null;
 }
 function kartuGb(d){ if (!d) return ''; if (d.kartu && S.ikon[d.kartu]) return S.ikon[d.kartu]; var b = kartuBawaan(d); return b ? b.src : ''; }
@@ -1975,7 +2013,8 @@ function tumpukDompet(a){
     var bg = gb ? 'background-image:url(' + gb + ')' : 'background:linear-gradient(135deg,' + h(w) + ',color-mix(in srgb,' + h(w) + ' 62%,#000))';
     out += '<div class="k3c" data-act="kt-pilih" data-id="' + h(d.id) + '" style="' + bg + '">' +
       (gb ? '' : '<span class="kt-isi" style="color:' + teks + '"><b class="kt-judul">' + h(d.nama) + '</b>' + (d.jenis === 'tunai' ? '' : '<span class="kt-chip"></span>') + '</span>') +
-      '<span class="kt-saldo' + (teks !== '#FFFFFF' ? ' gelap' : '') + '" style="color:' + teks + '"><small>SALDO</small><b class="num">' + (S.hide ? 'Rp ••••••' : rp(v)) + '</b></span></div>';
+      (isEmas(d) ? '<span class="kt-saldo kt-emas' + (teks !== '#FFFFFF' ? ' gelap' : '') + '" style="color:' + teks + '"><small>EMAS</small><b class="num">' + (S.hide ? '•••• gr' : fmtGr(gramEmas(d))) + '</b><em class="num">' + (S.hide ? '≈ Rp ••••••' : Number(d.hargaGram) ? '≈ ' + rp(v) : 'isi harga per gram') + '</em></span></div>'
+      : '<span class="kt-saldo' + (teks !== '#FFFFFF' ? ' gelap' : '') + '" style="color:' + teks + '"><small>SALDO</small><b class="num">' + (S.hide ? 'Rp ••••••' : rp(v)) + '</b></span></div>');
   });
   return out + '</div>';
 }
@@ -2474,7 +2513,7 @@ function viewHome(){
   var bulan = S.tx.filter(function(t){ return t.akun === a && ym(t.tanggal) === m; });
   var masuk = jumlahBy(bulan, function(t){ return t.jenis === 'Pemasukan'; });
   var keluar = jumlahBy(bulan, function(t){ return t.jenis === 'Pengeluaran'; });
-  var html = heroHome(a, total, totalTabungan(a), masuk, keluar) + '<div class="wrap lift">' + kartuKotak(a) + kartuTagihan(a) + kartuJatah(a);
+  var html = heroHome(a, total, totalTabungan(a) + totalEmas(a), masuk, keluar) + '<div class="wrap lift">' + kartuKotak(a) + kartuTagihan(a) + kartuJatah(a);
   urutanKartu().forEach(function(x){
     if (!x.on) return;
     var c = '';
@@ -3208,7 +3247,57 @@ function formSesuaikan(did){
       if (x.cara === 'tx') sesuaikanSaldo(did, Number(x.nyata) || 0, x.ket); else koreksiAwal(did, Number(x.nyata) || 0); }});
   setTimeout(function(){ var i = $('f_nyata'); if (i) { i.value = kini > 0 ? kini.toLocaleString('id-ID') : ''; i.focus(); i.select && i.select(); } }, 80);
 }
+function bukaEmas(did){
+  var d = D[did], gr = gramEmas(d), hg = Number(d.hargaGram) || 0, nilai = hg ? Math.round(gr * hg) : 0, modal = modalEmas(d), sel = nilai - modal;
+  var sem = function(x){ return S.hide ? 'Rp ••••••' : rp(x); };
+  var log = (d.emasLog || []).slice().sort(function(x, y){ return x.tgl < y.tgl ? 1 : x.tgl > y.tgl ? -1 : 0; });
+  var html = head(d.nama, 'Tabungan emas') +
+    '<div class="em-hero"><small>TOTAL EMAS</small><b class="num">' + (S.hide ? '•••• gr' : fmtGr(gr)) + '</b>' +
+      '<div class="em-rp num">' + (hg ? '≈ ' + sem(nilai) : 'Isi harga per gram untuk melihat nilainya') + '</div></div>' +
+    '<div class="em-grid"><div><small>Harga per gram</small><b class="num">' + (hg ? rp(hg) : '—') + '</b><small style="margin:3px 0 0">' + (d.hargaTgl ? 'diperbarui ' + tglPendek(d.hargaTgl) : 'belum diisi') + '</small></div>' +
+      '<div><small>' + (modal && hg ? (sel >= 0 ? 'Untung' : 'Rugi') + ' dari modal' : 'Modal') + '</small><b class="num ' + (modal && hg ? (sel >= 0 ? 'in' : 'out') : '') + '">' + (modal && hg ? (sel >= 0 ? '+' : '−') + sem(Math.abs(sel)) : modal ? sem(modal) : '—') + '</b>' +
+      '<small style="margin:3px 0 0">' + (modal ? 'modal ' + sem(modal) : 'isi modal di Ubah dompet') + '</small></div></div>' +
+    '<button class="btn" data-act="em-harga" data-id="' + h(did) + '" style="margin-bottom:10px">Perbarui harga per gram</button>' +
+    '<div class="em-aksi"><button class="btn ghost" data-act="em-beli" data-id="' + h(did) + '">+ Beli emas</button><button class="btn ghost" data-act="em-jual" data-id="' + h(did) + '">Jual emas</button></div>' +
+    '<div class="card"><div style="font-weight:800;margin-bottom:4px">Riwayat</div>' + (log.length ? log.map(function(l){
+      var dd = D[l.dompet];
+      return '<div class="em-log"><span class="em-g num ' + (l.gram > 0 ? 'in' : 'out') + '">' + (l.gram > 0 ? '+' : '−') + fmtGr(Math.abs(l.gram)) + '</span><span class="em-m">' + tglPendek(l.tgl) + (dd ? ' · ' + (l.gram > 0 ? 'dari ' : 'ke ') + h(dd.nama) : '') + '</span><b class="num">' + sem(l.rp) + '</b></div>';
+    }).join('') : '<div class="empty" style="padding:10px 0">Belum ada pembelian. Saldo awal ' + fmtGr(Number(d.gram) || 0) + '.</div>') + '</div>' +
+    '<button class="btn ghost" data-act="edit-dompet" data-id="' + h(did) + '">Ubah dompet</button>';
+  bukaSheet(html);
+}
+function tglPendek(t){ return t ? +t.slice(8, 10) + ' ' + BLN[+t.slice(5, 7) - 1] + ' ' + t.slice(2, 4) : ''; }
+function formEmas(did, jual){
+  var d = D[did], sumber = dompetAkun(d.akun).filter(function(x){ return !isEmas(x) && x.jenis !== 'kredit'; });
+  if (!sumber.length) return toast('Belum ada dompet lain untuk ' + (jual ? 'menerima' : 'membayar') + '.');
+  bukaForm({title: jual ? 'Jual emas' : 'Beli emas', data:{tanggal:today(), dompet:sumber[0].id},
+    fields:[{k:'gram', label:'Berat (gram)', ph:'cth: 0,5'}, {k:'rp', label: jual ? 'Uang diterima' : 'Total dibayar', type:'money'},
+      {k:'dompet', label: jual ? 'Masuk ke dompet' : 'Dibayar dari dompet', type:'select', opts:sumber.map(function(x){ return [x.id, x.nama]; })},
+      {k:'tanggal', label:'Tanggal', type:'date'}],
+    onSave:function(f){
+      var gr = angkaGr(f.gram), rpv = Number(f.rp) || 0;
+      if (!(gr > 0)) return toast('Isi berat emas dalam gram');
+      if (jual && gr > gramEmas(d) + 1e-9) return toast('Emasmu cuma ' + fmtGr(gramEmas(d)));
+      if (!rpv) return toast('Isi nominal rupiahnya');
+      var t = {akun:d.akun, jenis:'Transfer', jumlah:rpv, dompet: jual ? did : f.dompet, tujuan: jual ? f.dompet : did, tanggal:f.tanggal || today(),
+        kantong:'', sub:'', target:'', toko:'', catatan:(jual ? 'Jual emas ' : 'Beli emas ') + String(gr).replace('.', ',') + ' gr'};
+      toast('Menyimpan…');
+      simpanTx(t).then(function(){
+        (d.emasLog || (d.emasLog = [])).push({id:uid('e'), tgl:t.tanggal, gram: jual ? -gr : gr, rp:rpv, dompet:f.dompet, tx:t.id});
+        if (!Number(d.hargaGram) && !jual) { d.hargaGram = Math.round(rpv / gr); d.hargaTgl = t.tanggal; }
+        return simpanCfg(true);
+      }).then(function(){ toast((jual ? 'Terjual ' : 'Bertambah ') + fmtGr(gr) + ' ✓'); render(); bukaEmas(did); })
+        .catch(function(e){ toast('Gagal: ' + msg(e)); });
+    }});
+}
+function formHargaEmas(did){
+  var d = D[did];
+  bukaForm({title:'Harga emas per gram', data:{hargaGram:d.hargaGram || ''},
+    fields:[{k:'hargaGram', label:'Harga per gram (Rp)', type:'money', hint:'Pakai harga buyback/jual kembali terbaru dari aplikasi atau tempat kamu menabung emas, supaya nilainya realistis.'}],
+    onSave:function(f){ if (!Number(f.hargaGram)) return toast('Isi harga per gram'); d.hargaGram = Number(f.hargaGram); d.hargaTgl = today(); simpanCfg(true).then(function(){ render(); bukaEmas(did); }); }});
+}
 function bukaDompetDetail(did, m, buka){
+  if (isEmas(D[did])) return bukaEmas(did);
   if (S.dp && S.dp.did === did) { m = m || S.dp.m; buka = buka === undefined ? S.dp.buka : buka; }
   m = m || S.month || ym(today());
   S.dp = {did:did, m:m, buka:buka || ''};
@@ -3413,10 +3502,17 @@ function editDompet(id, inst){
       {k:'nama', label:'Nama', max:30, ph:'cth: Bank Jago'}, {k:'inisial', label:'Inisial (tampil bila tanpa foto)', max:3, ph:'JGO'},
       {k:'jenis', label:'Jenis', type:'select', opts:JENIS}, {k:'warna', label:'Warna lencana', type:'color'},
       {k:'kartu', label:'Gambar kartu (opsional)', type:'kartu', hint:'Jago, Mandiri, BNI, Bankaltimtara, Bibit, ShopeePay dan Tunai sudah punya gambar bawaan. Unggah di sini untuk menggantinya. Rasio kartu ATM, tanpa tulisan saldo.'},
-      {k:'saldoAwal', label:'Saldo awal', type:'money', hint:'Saldo saat mulai memakai aplikasi. Untuk kartu kredit/paylater isi 0.'},
-      {k:'kata', label:'Kata kunci chat', type:'kata', hint:'Kata yang kamu ketik untuk dompet ini, cth: jago, bank jago'}],
+    ].concat(data.jenis === 'emas' ? [
+      {k:'gram', label:'Emas awal (gram)', ph:'cth: 2,5', hint:'Jumlah gram yang sudah kamu punya sebelum dicatat di sini. Pembelian berikutnya lewat tombol "+ Beli emas".'},
+      {k:'modalAwal', label:'Modal emas awal (opsional)', type:'money', hint:'Total uang yang dulu kamu keluarkan untuk emas awal itu. Dipakai untuk menghitung untung/rugi.'},
+      {k:'hargaGram', label:'Harga per gram sekarang', type:'money'}
+    ] : [
+      {k:'saldoAwal', label:'Saldo awal', type:'money', hint:'Saldo saat mulai memakai aplikasi. Untuk kartu kredit/paylater isi 0.'}
+    ]).concat([
+      {k:'kata', label:'Kata kunci chat', type:'kata', hint:'Kata yang kamu ketik untuk dompet ini, cth: jago, bank jago'}]),
     onSave:function(d){
       if (!wajib(d, 'nama', 'Nama')) return;
+      if ('gram' in d) { d.gram = angkaGr(d.gram); if (Number(d.hargaGram) && (!d0 || Number(d.hargaGram) !== Number(d0.hargaGram))) d.hargaTgl = today(); }
       if (!d.inisial) d.inisial = d.nama.replace(/[^A-Za-z]/g, '').slice(0, 3).toUpperCase();
       if (d0) Object.assign(d0, d); else S.cfg.dompet.push(Object.assign({id:uid('d'), akun:S.akun, inst: kat ? kat.id : '', icon:data.icon || ''}, d));
       tutup(); simpanCfg(); render();
@@ -3982,6 +4078,9 @@ document.addEventListener('click', function(e){
       S.cfg.anggaran = S.cfg.anggaran.filter(function(z){ return z.id !== S.ang.id; }); tutup(); simpanCfg(); render(); break;
     // katalog wallet
     case 'katalog': bukaKatalog(); break;
+    case 'em-beli': formEmas(id, false); break;
+    case 'em-jual': formEmas(id, true); break;
+    case 'em-harga': formHargaEmas(id); break;
     case 'kat-jenis': S.kat.jenis = v; renderKatalog(); break;
     case 'kat-pilih': editDompet(null, id); break;
     // chat
