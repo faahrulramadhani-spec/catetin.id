@@ -640,6 +640,22 @@ nav>button{position:relative}
 .k3c .kt-saldo b{font-size:19px}
 .k3c .kt-saldo small{font-size:9px;letter-spacing:1.2px}
 .k3c .kt-saldo.kt-emas{left:23%;bottom:6.5%;text-shadow:0 1px 0 rgba(255,240,190,.55)}
+.kt-grup{display:flex;gap:6px;overflow-x:auto;margin:10px -20px 0;padding:0 20px 2px;scrollbar-width:none}.kt-grup::-webkit-scrollbar{display:none}
+.kt-grup button{flex:none;padding:6px 13px;border-radius:99px;font-size:12.5px;font-weight:700;color:rgba(255,255,255,.85);background:rgba(255,255,255,.13);border:1px solid rgba(255,255,255,.14)}
+.kt-grup button.on{background:#fff;color:var(--ink)}
+.kt-porto{position:absolute;right:6%;top:8%;text-align:right;color:#fff;z-index:2;line-height:1.15;text-shadow:0 1px 4px rgba(0,0,0,.18)}
+.kt-porto b{display:block;font-size:15px;font-weight:900;letter-spacing:.6px}
+.kt-porto small{display:block;font-size:10px;font-weight:700;letter-spacing:.8px;opacity:.88;text-transform:uppercase;margin-top:2px}
+.kt-gelap{position:absolute;inset:0;background:linear-gradient(135deg,rgba(0,40,25,.55),rgba(0,25,18,.7));z-index:1;pointer-events:none}
+.kt-inv em{display:inline-block;font-style:normal;font-size:11px;font-weight:800;margin-top:3px;padding:2px 7px;border-radius:99px;background:rgba(255,255,255,.92)}
+.kt-inv em.naik{color:#0E8A55}.kt-inv em.turun{color:#C8372D}
+.k3c .kt-inv small{font-size:8.5px}
+.iv-hero{border-radius:20px;padding:18px;margin-bottom:12px;color:#fff;background:linear-gradient(135deg,#19B878,#0A8F5A);box-shadow:0 6px 16px rgba(10,143,90,.28)}
+.iv-hero.gelap{background:linear-gradient(135deg,#1F5C46,#0F3528)}
+.iv-hero small{display:block;font-size:11px;font-weight:800;letter-spacing:1.2px;opacity:.85}
+.iv-hero b{display:block;font-size:30px;letter-spacing:-.6px;line-height:1.15;margin:2px 0}
+.iv-hero em{font-style:normal;font-weight:800;font-size:13px;background:rgba(255,255,255,.92);border-radius:99px;padding:3px 9px;display:inline-block}
+.iv-hero em.naik{color:#0E8A55}.iv-hero em.turun{color:#C8372D}
 .kt-emas em{display:block;font-style:normal;font-size:11.5px;font-weight:700;opacity:.82;margin-top:1px}
 .em-hero{border-radius:20px;padding:18px;margin-bottom:12px;color:#3B2A05;background:linear-gradient(135deg,#F6DE8A,#D9AE3F 55%,#B88A22);box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 6px 16px rgba(150,110,20,.28)}
 .em-hero small{display:block;font-size:11px;font-weight:800;letter-spacing:1.3px;opacity:.75}
@@ -1225,6 +1241,33 @@ function txRingkasan(t){
 }
 
 /* ---------- hitungan ---------- */
+/* Sekali jalan: portofolio Bibit (nilai & keuntungan per 10 Des 2026) */
+function siapkanBibit(){
+  if (S.cfg.bibitSiap) return false;
+  S.cfg.bibitSiap = true;
+  var F = S.cfg.akun.filter(function(a){ return !a.bersama && /fahrul/i.test(a.nama); })[0], B = S.cfg.akun.filter(function(a){ return a.bersama; })[0];
+  if (!F) return true;
+  var now = Date.now();
+  var buat = function(akun, nama, produk, nilai, untung, kata, lama){
+    var d = lama || {id:uid('d'), icon:'', saldoAwal:0};
+    Object.assign(d, {akun:akun, nama:nama, inst:'bibit', jenis:'investasi', produk:produk, inisial:'BBT', warna:'#00B26B', kartu:'', kartuTeks:'',
+      nilai:nilai, nilaiTs:now, modalAwal:nilai - untung, modalTs:now, kata:kata});
+    if (!lama) S.cfg.dompet.push(d);
+    return d;
+  };
+  var lama = S.cfg.dompet.filter(function(d){ return d.akun === F.id && /bibit/i.test(d.nama); })[0];
+  var dd = buat(F.id, 'Dana Darurat', 'Pasar Uang', 272229, 2230, ['dana darurat', 'bibit', 'nabung 10k', 'darurat'], lama);
+  buat(F.id, 'UKT S2 UGM', 'Pasar Uang', 6469297, 59434, ['ukt', 'ukt s2', 'tabungan ukt']);
+  if (B) {
+    buat(B.id, 'Rumah', 'Pasar Uang', 100632, 632, ['bibit rumah', 'reksadana rumah']);
+    buat(B.id, 'Nikah', 'Pasar Uang', 0, 0, ['bibit nikah', 'reksadana nikah']);
+  }
+  var tg = S.cfg.target.filter(function(t){ return targetAkun(t) === F.id && (/darurat|10k|nabung/i.test(t.nama) || (lama && t.dompet === lama.id)); })[0];
+  if (tg) { tg.nama = 'Dana Darurat'; tg.dompet = dd.id; }
+  else S.cfg.target.push({id:uid('t'), akun:F.id, nama:'Dana Darurat', icon:'shield', warna:'#00B26B', nominal:0, kata:['dana darurat'], dompet:dd.id});
+  indeks();
+  return true;
+}
 /* Sekali jalan: dompet Tabungan Emas Mandiri milik Fahrul (beli 0,02 gr Rp46.300 pada 4 Des 2026, nilai Rp45.000 per 10 Des 2026) */
 function siapkanEmasFahrul(){
   if (S.cfg.emasSiap) return false;
@@ -1238,6 +1281,24 @@ function siapkanEmasFahrul(){
   return true;
 }
 function isEmas(d){ return !!d && d.jenis === 'emas'; }
+function isInv(d){ return !!d && d.jenis === 'investasi' && d.nilai !== undefined && d.nilai !== null && d.nilai !== ''; }
+function arusSejak(did, ts){
+  ts = Number(ts) || 0;
+  return S.tx.reduce(function(x, t){
+    if ((t.dibuat || 0) <= ts) return x;
+    if (t.jenis === 'Pemasukan' && t.dompet === did) return x + t.jumlah;
+    if (t.jenis === 'Pengeluaran' && t.dompet === did) return x - t.jumlah;
+    if (t.jenis === 'Transfer') { if (t.dompet === did) x -= t.jumlah; if (t.tujuan === did) x += t.jumlah; }
+    return x;
+  }, 0);
+}
+function modalInv(d){ return (Number(d.modalAwal) || 0) + arusSejak(d.id, d.modalTs); }
+function asetLepas(a){
+  var sal = saldoMap(), tg = {}; S.cfg.target.forEach(function(t){ if (t.dompet) tg[t.dompet] = 1; });
+  return dompetAkun(a).filter(function(d){ return (isEmas(d) || isInv(d)) && !tg[d.id]; }).reduce(function(x, d){ return x + Math.max(0, sal[d.id] || 0); }, 0);
+}
+var GRUP = {bank:'Bank', bankdigital:'Bank Digital', ewallet:'E-Wallet', uangelektronik:'E-Wallet', investasi:'Investasi', emas:'Investasi', kripto:'Investasi', tabungan:'Investasi', tunai:'Tunai', kredit:'Kredit', lainnya:'Lainnya'};
+function grupDompet(d){ return GRUP[d.jenis] || 'Lainnya'; }
 function angkaGr(v){ var n = parseFloat(String(v == null ? '' : v).replace(/[^\d,.-]/g, '').replace(',', '.')); return isFinite(n) ? n : 0; }
 function gramEmas(d){ return Math.round(((Number(d.gram) || 0) + (d.emasLog || []).reduce(function(x, l){ return x + (Number(l.gram) || 0); }, 0)) * 10000) / 10000; }
 function fmtGr(x){ return (Number(x) || 0).toLocaleString('id-ID', {maximumFractionDigits:4}) + ' gr'; }
@@ -1251,7 +1312,7 @@ function saldoMap(){
     else if (t.jenis === 'Pengeluaran') m[t.dompet] = (m[t.dompet] || 0) - t.jumlah;
     else { m[t.dompet] = (m[t.dompet] || 0) - t.jumlah; m[t.tujuan] = (m[t.tujuan] || 0) + t.jumlah; }
   });
-  S.cfg.dompet.forEach(function(d){ if (isEmas(d)) m[d.id] = Number(d.hargaGram) ? Math.round(gramEmas(d) * Number(d.hargaGram)) : modalEmas(d); });
+  S.cfg.dompet.forEach(function(d){ if (isEmas(d)) m[d.id] = Number(d.hargaGram) ? Math.round(gramEmas(d) * Number(d.hargaGram)) : modalEmas(d); else if (isInv(d)) m[d.id] = (Number(d.nilai) || 0) + arusSejak(d.id, d.nilaiTs); });
   return m;
 }
 function terkait(t, a){ return t.akun === a || (t.tujuan && D[t.tujuan] && D[t.tujuan].akun === a); }
@@ -1266,7 +1327,7 @@ function awalTarget(tg){
   var dipakai = S.tx.some(function(t){ return t.dompet === d.id && t.jenis !== 'Transfer'; });
   return dipakai ? 0 : Number(d.saldoAwal) || 0;
 }
-function progresTarget(tid){ return awalTarget(T[tid]) + S.tx.reduce(function(a, t){ if (t.target !== tid) return a; return a + (t.jenis === 'Pengeluaran' ? -t.jumlah : t.jumlah); }, 0); }
+function progresTarget(tid){ var tg = T[tid]; if (tg && tg.dompet && isInv(D[tg.dompet])) return saldoMap()[tg.dompet] || 0; return awalTarget(T[tid]) + S.tx.reduce(function(a, t){ if (t.target !== tid) return a; return a + (t.jenis === 'Pengeluaran' ? -t.jumlah : t.jumlah); }, 0); }
 function barCls(p){ return p >= 100 ? 'over' : p >= 75 ? 'mid' : ''; }
 function rentang(per, s){
   s = s || today();
@@ -1461,7 +1522,7 @@ function terimaAwal(d, dariCache){
   if (!d || d.status !== 'ok') return;
   var awal = !S.cfg;
   terima(d); S.me = d.me; S.email = d.email; siapkanSeen();
-  if (!dariCache) { var mg1 = migrasiSub(), mg2 = migrasiAng(), mg3 = migrasiHewan(), mg4 = siapkanEmasFahrul(); if (mg1 || mg2 || mg3 || mg4) simpanCfg(true); if (S.migInfo && S.migInfo.length) setTimeout(function(){ toast('Anggaran lama dipindah: ' + S.migInfo.join(', ')); S.migInfo = null; }, 900); }
+  if (!dariCache) { var mg1 = migrasiSub(), mg2 = migrasiAng(), mg3 = migrasiHewan(), mg4 = siapkanEmasFahrul(), mg5 = siapkanBibit(); if (mg1 || mg2 || mg3 || mg4 || mg5) simpanCfg(true); if (S.migInfo && S.migInfo.length) setTimeout(function(){ toast('Anggaran lama dipindah: ' + S.migInfo.join(', ')); S.migInfo = null; }, 900); }
   if (!S.akun || !A[S.akun]) S.akun = S.me;
   if (!S.month) S.month = ym(today());
   if (!S.chat.length) sapa();
@@ -1994,6 +2055,7 @@ var KARTU_BAWAAN = [['jago','jago','#15120F'],['mandiri','mandiri','#FFFFFF'],['
 function kartuBawaan(d){
   var n = norm(d.nama || ''), hit = null, pemilik = norm((A[d.akun] || {}).nama || '');
   if (d.jenis === 'emas') return {src:'kartu/emas.jpg', teks:'#3B2A05'};
+  if (d.inst === 'bibit') return {src:'kartu/bibit.jpg', teks:'#FFFFFF'};
   if (n.indexOf('bni') >= 0 && pemilik.indexOf('fahrul') >= 0) return {src:'kartu/bni-k1.jpg', teks:'#15120F'};
   KARTU_BAWAAN.some(function(k){ if (n.indexOf(k[0]) >= 0) { hit = k; return true; } });
   if (!hit && d.jenis === 'tunai') hit = KARTU_BAWAAN.filter(function(k){ return k[1] === 'tunai'; })[0];
@@ -2003,24 +2065,37 @@ function kartuBawaan(d){
 function kartuGb(d){ if (!d) return ''; if (d.kartu && S.ikon[d.kartu]) return S.ikon[d.kartu]; var b = kartuBawaan(d); return b ? b.src : ''; }
 function kartuWarnaTeks(d){ if (d.kartu && S.ikon[d.kartu]) return d.kartuTeks || '#FFFFFF'; var b = kartuBawaan(d); return b ? b.teks : '#FFFFFF'; }
 var KT_LIHAT = 4;
-function ktIdx(a, n){ var i = ((S.ktIdx || {})[a] || 0) % n; return i < 0 ? i + n : i; }
+function ktIdx(a, n){ var i = ((S.ktIdx || {})[a + '|' + grupAktif(a)] || 0) % n; return i < 0 ? i + n : i; }
+function grupAktif(a){ var gp = (S.ktGrup || {})[a] || 'Semua'; return gp !== 'Semua' && !dompetAkun(a).some(function(d){ return grupDompet(d) === gp; }) ? 'Semua' : gp; }
+function dompetTampil(a){ var gp = grupAktif(a); return dompetAkun(a).filter(function(d){ return gp === 'Semua' || grupDompet(d) === gp; }); }
+function chipGrup(a){
+  var ada = {}; dompetAkun(a).forEach(function(d){ ada[grupDompet(d)] = 1; });
+  var urut = ['Bank','Bank Digital','E-Wallet','Investasi','Tunai','Kredit','Lainnya'].filter(function(x){ return ada[x]; });
+  if (urut.length < 2) return '';
+  var gp = grupAktif(a);
+  return '<div class="kt-grup">' + ['Semua'].concat(urut).map(function(x){ return '<button data-act="kt-grup" data-v="' + h(x) + '" class="' + (x === gp ? 'on' : '') + '">' + h(x) + '</button>'; }).join('') + '</div>';
+}
 function tumpukDompet(a){
-  var sal = saldoMap(), ds = dompetAkun(a), n = ds.length;
+  var sal = saldoMap(), ds = dompetTampil(a), n = ds.length;
   if (!n) return '<button class="kt-kosong" data-act="katalog">+ Tambah dompet pertamamu</button>';
   var out = '<div class="kt3" id="kt" data-a="' + h(a) + '"><div class="kt3-ruang"></div>';
   ds.forEach(function(d){
     var gb = kartuGb(d), w = d.warna || '#A8977F', v = sal[d.id] || 0, teks = gb ? kartuWarnaTeks(d) : fg(w);
     var bg = gb ? 'background-image:url(' + gb + ')' : 'background:linear-gradient(135deg,' + h(w) + ',color-mix(in srgb,' + h(w) + ' 62%,#000))';
-    out += '<div class="k3c" data-act="kt-pilih" data-id="' + h(d.id) + '" style="' + bg + '">' +
+    out += '<div class="k3c" data-act="kt-pilih" data-id="' + h(d.id) + '" style="' + bg + '">' + 
       (gb ? '' : '<span class="kt-isi" style="color:' + teks + '"><b class="kt-judul">' + h(d.nama) + '</b>' + (d.jenis === 'tunai' ? '' : '<span class="kt-chip"></span>') + '</span>') +
-      (isEmas(d) ? '<span class="kt-saldo kt-emas' + (teks !== '#FFFFFF' ? ' gelap' : '') + '" style="color:' + teks + '"><small>EMAS</small><b class="num">' + (S.hide ? '•••• gr' : fmtGr(gramEmas(d))) + '</b><em class="num">' + (S.hide ? '≈ Rp ••••••' : Number(d.hargaGram) ? '≈ ' + rp(v) : 'isi harga per gram') + '</em></span></div>'
+      (d.inst === 'bibit' && !(d.kartu && S.ikon[d.kartu]) ? '<span class="kt-porto"><b>' + h(String(d.nama).toUpperCase()) + '</b><small>' + h(d.produk || 'Investasi') + '</small></span>' : '') +
+      (isInv(d) ? (function(){ var md = modalInv(d), un = v - md;
+        return '<span class="kt-saldo kt-inv" style="color:' + teks + '"><small>NILAI PORTOFOLIO</small><b class="num">' + (S.hide ? 'Rp ••••••' : rp(v)) + '</b>' +
+          (S.hide || !md ? '' : '<em class="num ' + (un >= 0 ? 'naik' : 'turun') + '">' + (un >= 0 ? '+' : '−') + rp(Math.abs(un)) + '</em>') + '</span></div>'; })()
+      : isEmas(d) ? '<span class="kt-saldo kt-emas' + (teks !== '#FFFFFF' ? ' gelap' : '') + '" style="color:' + teks + '"><small>EMAS</small><b class="num">' + (S.hide ? '•••• gr' : fmtGr(gramEmas(d))) + '</b><em class="num">' + (S.hide ? '≈ Rp ••••••' : Number(d.hargaGram) ? '≈ ' + rp(v) : 'isi harga per gram') + '</em></span></div>'
       : '<span class="kt-saldo' + (teks !== '#FFFFFF' ? ' gelap' : '') + '" style="color:' + teks + '"><small>SALDO</small><b class="num">' + (S.hide ? 'Rp ••••••' : rp(v)) + '</b></span></div>');
   });
   return out + '</div>';
 }
 function ktTata(){
   var box = $('kt'); if (!box) return;
-  var a = box.getAttribute('data-a'), ds = dompetAkun(a), n = ds.length, i0 = ktIdx(a, n);
+  var a = box.getAttribute('data-a'), ds = dompetTampil(a), n = ds.length, i0 = ktIdx(a, n);
   [].forEach.call(box.querySelectorAll('.k3c'), function(c){
     var k = 0; ds.forEach(function(d, j){ if (d.id === c.getAttribute('data-id')) k = (j - i0 + n) % n; });
     var tampak = k < KT_LIHAT, kk = Math.min(k, KT_LIHAT - 1);
@@ -2037,24 +2112,24 @@ function ktTata(){
 function ktLempar(arah){
   var box = $('kt'); if (!box || box._sibuk) return;
   var c = box.querySelector('.k3c.depan'); if (!c) return;
-  var a = box.getAttribute('data-a'), n = dompetAkun(a).length; if (n < 2) return;
+  var a = box.getAttribute('data-a'), n = dompetTampil(a).length; if (n < 2) return;
   box._sibuk = true;
   c.style.transition = 'transform .28s ease-in, opacity .28s ease-in';
   c.style.transform = 'translate3d(' + (arah < 0 ? -125 : 125) + '%,40px,0) rotate(' + (arah < 0 ? -16 : 16) + 'deg) rotateY(-9deg)';
   c.style.opacity = 0;
   setTimeout(function(){
-    (S.ktIdx || (S.ktIdx = {}))[a] = ktIdx(a, n) + (arah < 0 ? 1 : -1);
+    (S.ktIdx || (S.ktIdx = {}))[a + '|' + grupAktif(a)] = ktIdx(a, n) + (arah < 0 ? 1 : -1);
     c.style.transition = 'none'; ktTata(); c.offsetWidth; c.style.transition = '';
     box._sibuk = false;
   }, 270);
 }
 function ktPilih(id){
   var box = $('kt'); if (!box) return;
-  var a = box.getAttribute('data-a'), ds = dompetAkun(a), n = ds.length, j = -1;
+  var a = box.getAttribute('data-a'), ds = dompetTampil(a), n = ds.length, j = -1;
   ds.forEach(function(d, k){ if (d.id === id) j = k; });
   if (j < 0) return;
   if (j === ktIdx(a, n)) { S.dp = null; bukaDompetDetail(id); return; }
-  (S.ktIdx || (S.ktIdx = {}))[a] = j; ktTata();
+  (S.ktIdx || (S.ktIdx = {}))[a + '|' + grupAktif(a)] = j; ktTata();
 }
 function pasangLempar(){
   if (window.__lemparOK) return; window.__lemparOK = true;
@@ -2152,8 +2227,11 @@ function heroHome(a, total, tab, masuk, keluar){
     '<span class="mnav"><button data-act="bulan" data-v="-1" aria-label="Bulan sebelumnya">\u2039</button><button data-act="bulan" data-v="1" aria-label="Bulan berikutnya">\u203A</button></span></div>' +
     tumpukMetrik(a, total, tab, masuk, keluar) + '</div>';
   // halaman 2: total saldo + dompet
-  var p2 = '<div class="pg"><div class="h-l2"><span>Total saldo · ' + ds.length + ' dompet</span><button class="kt-tambah" data-act="katalog">+ Dompet</button></div><div class="h-v num">' + uang(total) + eyeBtn() + '</div>' +
-        '<div class="h-sub">' + (tab > 0 ? 'termasuk tabungan ' + uang(tab) : 'semua dompet ' + h(A[a].nama)) + (utang < 0 && tab > 0 ? ' · tagihan kredit ' + uang(-utang) : '') + '</div>' + tumpukDompet(a) +
+  var gp = grupAktif(a), dsg = dompetTampil(a), totG = dsg.reduce(function(x, d){ return x + (sal[d.id] || 0); }, 0);
+  var subG = '';
+  if (gp === 'Investasi') { var md = dsg.reduce(function(x, d){ return x + (isInv(d) ? modalInv(d) : isEmas(d) ? modalEmas(d) : (sal[d.id] || 0)); }, 0), un = totG - md; subG = 'keuntungan ' + (S.hide ? '••••••' : (un >= 0 ? '+' : '−') + rp(Math.abs(un))) + ' dari modal ' + uang(md); }
+  var p2 = '<div class="pg"><div class="h-l2"><span>' + (gp === 'Semua' ? 'Total saldo' : h(gp)) + ' · ' + dsg.length + ' dompet</span><button class="kt-tambah" data-act="katalog">+ Dompet</button></div><div class="h-v num">' + uang(gp === 'Semua' ? total : totG) + eyeBtn() + '</div>' +
+        '<div class="h-sub">' + (gp !== 'Semua' ? (subG || 'dari total ' + uang(total)) : (tab > 0 ? 'termasuk tabungan ' + uang(tab) : 'semua dompet ' + h(A[a].nama)) + (utang < 0 && tab > 0 ? ' · tagihan kredit ' + uang(-utang) : '')) + '</div>' + chipGrup(a) + tumpukDompet(a) +
     '<div class="h-slim"><div><small>Bebas dipakai</small><b class="num">' + uang(total - tab) + '</b></div>' +
     (utang < 0 ? '<div><small>Tagihan kredit</small><b class="num">' + uang(-utang) + '</b></div>' : '<div><small>Di tabungan</small><b class="num">' + uang(tab) + '</b></div>') + '</div></div>';
   html += '<div class="pager" id="pager">' + p1 + p2 + '</div><div class="dots"><i class="' + (pg === 0 ? 'on' : '') + '"></i><i class="' + (pg === 1 ? 'on' : '') + '"></i></div></div>';
@@ -2513,7 +2591,7 @@ function viewHome(){
   var bulan = S.tx.filter(function(t){ return t.akun === a && ym(t.tanggal) === m; });
   var masuk = jumlahBy(bulan, function(t){ return t.jenis === 'Pemasukan'; });
   var keluar = jumlahBy(bulan, function(t){ return t.jenis === 'Pengeluaran'; });
-  var html = heroHome(a, total, totalTabungan(a) + totalEmas(a), masuk, keluar) + '<div class="wrap lift">' + kartuKotak(a) + kartuTagihan(a) + kartuJatah(a);
+  var html = heroHome(a, total, totalTabungan(a) + asetLepas(a), masuk, keluar) + '<div class="wrap lift">' + kartuKotak(a) + kartuTagihan(a) + kartuJatah(a);
   urutanKartu().forEach(function(x){
     if (!x.on) return;
     var c = '';
@@ -3247,6 +3325,34 @@ function formSesuaikan(did){
       if (x.cara === 'tx') sesuaikanSaldo(did, Number(x.nyata) || 0, x.ket); else koreksiAwal(did, Number(x.nyata) || 0); }});
   setTimeout(function(){ var i = $('f_nyata'); if (i) { i.value = kini > 0 ? kini.toLocaleString('id-ID') : ''; i.focus(); i.select && i.select(); } }, 80);
 }
+function bukaInv(did){
+  var d = D[did], v = saldoMap()[did] || 0, md = modalInv(d), un = v - md, pr = md ? un / md * 100 : 0;
+  var sem = function(x){ return S.hide ? 'Rp ••••••' : rp(x); };
+  var tgt = S.cfg.target.filter(function(t){ return t.dompet === did; })[0];
+  var html = head(d.nama, (d.inst === 'bibit' ? 'Bibit · ' : '') + (d.produk || 'Investasi')) +
+    '<div class="iv-hero"><small>NILAI PORTOFOLIO</small><b class="num">' + sem(v) + '</b>' +
+      (md ? '<em class="num ' + (un >= 0 ? 'naik' : 'turun') + '">' + (S.hide ? '••••' : (un >= 0 ? '+' : '−') + rp(Math.abs(un)) + ' (' + (un >= 0 ? '+' : '−') + Math.abs(pr).toLocaleString('id-ID', {maximumFractionDigits:2}) + '%)') + '</em>' : '') + '</div>' +
+    '<div class="em-grid"><div><small>Modal</small><b class="num">' + sem(md) + '</b><small style="margin:3px 0 0">uang yang kamu setor</small></div>' +
+      '<div><small>Nilai diperbarui</small><b>' + (d.nilaiTs ? tglPendek(tglStr(new Date(d.nilaiTs))) : '—') + '</b><small style="margin:3px 0 0">' + (tgt ? 'untuk tujuan ' + h(tgt.nama) : 'samakan dengan aplikasinya') + '</small></div></div>' +
+    '<button class="btn" data-act="iv-nilai" data-id="' + h(did) + '" style="margin-bottom:10px">Perbarui nilai & keuntungan</button>' +
+    '<div class="em-aksi"><button class="btn ghost" data-act="iv-setor" data-id="' + h(did) + '">+ Setor</button><button class="btn ghost" data-act="iv-tarik" data-id="' + h(did) + '">Tarik</button></div>' +
+    '<button class="btn ghost" data-act="iv-riwayat" data-id="' + h(did) + '">Riwayat transaksi</button>' +
+    '<button class="btn ghost" data-act="edit-dompet" data-id="' + h(did) + '">Ubah dompet</button>';
+  bukaSheet(html);
+}
+function formNilaiInv(did){
+  var d = D[did], v = saldoMap()[did] || 0, un = v - modalInv(d);
+  bukaForm({title:'Perbarui nilai', data:{nilai:v, untung: String(Math.round(un))},
+    fields:[{k:'nilai', label:'Nilai portofolio sekarang', type:'money'},
+      {k:'untung', label:'Keuntungan (pakai tanda minus kalau rugi)', ph:'cth: 2230 atau -64065', hint:'Salin dari aplikasi investasimu. Modal dihitung otomatis: nilai − keuntungan.'}],
+    onSave:function(f){
+      var nv = Number(f.nilai) || 0, u = String(f.untung || '0').replace(/\s/g, ''), neg = /^[-−]/.test(u), uv = Number(u.replace(/[^\d]/g, '')) || 0;
+      if (neg) uv = -uv;
+      var now = Date.now();
+      d.nilai = nv; d.nilaiTs = now; d.modalAwal = nv - uv; d.modalTs = now;
+      simpanCfg(true).then(function(){ toast('Nilai diperbarui ✓'); render(); bukaInv(did); });
+    }});
+}
 function bukaEmas(did){
   var d = D[did], gr = gramEmas(d), hg = Number(d.hargaGram) || 0, nilai = hg ? Math.round(gr * hg) : 0, modal = modalEmas(d), sel = nilai - modal;
   var sem = function(x){ return S.hide ? 'Rp ••••••' : rp(x); };
@@ -3298,6 +3404,8 @@ function formHargaEmas(did){
 }
 function bukaDompetDetail(did, m, buka){
   if (isEmas(D[did])) return bukaEmas(did);
+  if (isInv(D[did]) && !S.ivMentah) return bukaInv(did);
+  S.ivMentah = false;
   if (S.dp && S.dp.did === did) { m = m || S.dp.m; buka = buka === undefined ? S.dp.buka : buka; }
   m = m || S.month || ym(today());
   S.dp = {did:did, m:m, buka:buka || ''};
@@ -3502,7 +3610,10 @@ function editDompet(id, inst){
       {k:'nama', label:'Nama', max:30, ph:'cth: Bank Jago'}, {k:'inisial', label:'Inisial (tampil bila tanpa foto)', max:3, ph:'JGO'},
       {k:'jenis', label:'Jenis', type:'select', opts:JENIS}, {k:'warna', label:'Warna lencana', type:'color'},
       {k:'kartu', label:'Gambar kartu (opsional)', type:'kartu', hint:'Jago, Mandiri, BNI, Bankaltimtara, Bibit, ShopeePay dan Tunai sudah punya gambar bawaan. Unggah di sini untuk menggantinya. Rasio kartu ATM, tanpa tulisan saldo.'},
-    ].concat(data.jenis === 'emas' ? [
+    ].concat(data.jenis === 'investasi' ? [
+      {k:'produk', label:'Jenis produk', ph:'cth: Pasar Uang', max:24},
+      {k:'saldoAwal', label:'Saldo awal', type:'money', hint:'Nilai portofolio diperbarui dari rincian dompet → "Perbarui nilai & keuntungan".'}
+    ] : data.jenis === 'emas' ? [
       {k:'gram', label:'Emas awal (gram)', ph:'cth: 2,5', hint:'Jumlah gram yang sudah kamu punya sebelum dicatat di sini. Pembelian berikutnya lewat tombol "+ Beli emas".'},
       {k:'modalAwal', label:'Modal emas awal (opsional)', type:'money', hint:'Total uang yang dulu kamu keluarkan untuk emas awal itu. Dipakai untuk menghitung untung/rugi.'},
       {k:'hargaGram', label:'Harga per gram sekarang', type:'money'}
@@ -4081,6 +4192,11 @@ document.addEventListener('click', function(e){
     case 'em-beli': formEmas(id, false); break;
     case 'em-jual': formEmas(id, true); break;
     case 'em-harga': formHargaEmas(id); break;
+    case 'iv-nilai': formNilaiInv(id); break;
+    case 'iv-setor': bukaTambah({jenis:'Transfer', tujuan:id}); break;
+    case 'iv-tarik': bukaTambah({jenis:'Transfer', dompet:id}); break;
+    case 'iv-riwayat': S.ivMentah = true; S.dp = null; bukaDompetDetail(id); break;
+    case 'kt-grup': (S.ktGrup || (S.ktGrup = {}))[S.akun] = v; render(); break;
     case 'kat-jenis': S.kat.jenis = v; renderKatalog(); break;
     case 'kat-pilih': editDompet(null, id); break;
     // chat
