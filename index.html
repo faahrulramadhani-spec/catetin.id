@@ -130,7 +130,9 @@ select.inp{background-image:linear-gradient(45deg,transparent 50%,var(--muted) 5
 .tgs-i:first-child{margin-top:0}
 .tgs-i:before{content:"";position:absolute;inset:0;border-radius:22px;background:linear-gradient(180deg,rgba(255,255,255,.14),rgba(255,255,255,0) 40%);pointer-events:none}
 .tgs-i.gbr .tgs-ic{background:none;width:23%;max-width:none;height:44px}
-.tgs-i.gbr .tgs-m,.tgs-i.gbr .tgs-r b{text-shadow:0 1px 3px rgba(0,0,0,.35)}
+.tgs-i.gbr .tgs-m,.tgs-i.gbr .tgs-r b,.tgs-i.lg .tgs-m,.tgs-i.lg .tgs-r b{text-shadow:0 1px 3px rgba(0,0,0,.35)}
+.tgs-i.lg .tgs-ic{width:46px;height:46px;border-radius:13px;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+.tgs-ic img{width:100%;height:100%;object-fit:cover;display:block}
 .tgs-i.terang{color:#2A1A00}.tgs-i.terang .tgs-m,.tgs-i.terang .tgs-r b{text-shadow:none}.tgs-i.terang .tgs-r em{background:rgba(0,0,0,.72);color:#fff}
 .tgs-i.lunas{filter:saturate(.25) brightness(.62)}
 .tgs-ic{flex:none;width:44px;height:44px;border-radius:12px;background:#fff;display:grid;place-items:center;overflow:hidden}
@@ -2486,11 +2488,11 @@ function viewTagihan(){
       '<div class="tgw-rw"><span>Total</span><b class="num">' + sem(tot) + '</b></div><div class="tgw-rw"><span>Lunas</span><b class="num">' + sem(lun) + '</b></div></div>';
   if (!xs.length) html += '<div class="tgw-kosong">Belum ada tagihan rutin.<br>Tambahkan listrik, kuota, langganan, cicilan…</div>';
   html += '<div class="tgs">' + xs.map(function(x){
-    var tg = x.tg, w = warnaTg(tg), kb = kartuTg(tg), gb = tg.kartu && S.ikon[tg.kartu] ? S.ikon[tg.kartu] : kb ? 'tagihan/' + kb + '.jpg' : '';
-    var bg = gb ? 'background:' + w + ' url(' + gb + ') left top/cover no-repeat' : 'background:linear-gradient(115deg,' + w + ' 0%,' + w + ' 45%,' + gelapkan(w) + ' 120%)';
+    var tg = x.tg, w = warnaTg(tg), kb = kartuTg(tg), kus = tg.kartu && S.ikon[tg.kartu] ? S.ikon[tg.kartu] : '', gb = kus || (kb ? 'tagihan/latar/' + kb + '.jpg' : '');
+    var bg = kus ? 'background:' + w + ' url(' + gb + ') left top/cover no-repeat' : gb ? 'background:' + w + ' url(' + gb + ') center/cover no-repeat' : 'background:linear-gradient(115deg,' + w + ' 0%,' + w + ' 45%,' + gelapkan(w) + ' 120%)';
     var lbl = x.lunas ? 'Lunas' : x.sel < 0 ? 'Telat ' + (-x.sel) + ' hari' : x.sel === 0 ? 'Hari ini' : x.sel === 1 ? 'Besok' : x.sel + ' hari lagi';
     var cls = x.lunas ? 'ok' : x.sel < 0 ? 'telat' : x.sel <= 3 ? 'dekat' : '';
-    return '<button class="tgs-i' + (x.lunas ? ' lunas' : '') + (gb ? ' gbr' : '') + (kb === 'im3' ? ' terang' : '') + '" data-act="tgh-buka" data-id="' + h(tg.id) + '" style="' + bg + '"><span class="tgs-ic">' + (gb ? '' : SB[tg.sub] ? subIco(tg.sub, 40) : ico({icon:'receipt'}, 40)) + '</span>' +
+    return '<button class="tgs-i' + (x.lunas ? ' lunas' : '') + (kus ? ' gbr' : kb ? ' lg' : '') + (kb === 'im3' ? ' terang' : '') + '" data-act="tgh-buka" data-id="' + h(tg.id) + '" style="' + bg + '"><span class="tgs-ic">' + (kus ? '' : kb ? '<img src="tagihan/logo/' + kb + '.jpg" alt="">' : SB[tg.sub] ? subIco(tg.sub, 40) : ico({icon:'receipt'}, 40)) + '</span>' +
       '<span class="tgs-m"><b>' + h(tg.nama) + '</b><small>' + h(katTg(tg)) + '</small></span><span class="tgs-r"><b class="num">' + (x.nom ? sem(x.nom) : '—') + '</b><em class="' + cls + '">' + lbl + '</em></span></button>';
   }).join('') + '</div><button class="tgw-add" data-act="tagihan-baru">+ Tambah tagihan</button></div>';
   return html;
