@@ -193,6 +193,7 @@ select.inp{background-image:linear-gradient(45deg,transparent 50%,var(--muted) 5
 .tl-m{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}.tl-m b{font-size:15px;font-weight:700;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tl-tags{display:flex;flex-wrap:wrap;gap:4px}
 .tl-tag{font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;color:color-mix(in srgb,var(--c) 72%,#000);background:color-mix(in srgb,var(--c) 14%,transparent)}
+.tl-tag.tl-tempat{display:inline-flex;align-items:center;gap:3px}.tl-tempat .pin{flex:none;opacity:.8}
 .tl-cat{font-size:12px;color:var(--muted);font-style:italic;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tl-r{text-align:right;flex:none;max-width:42%;display:flex;flex-direction:column;gap:3px}.tl-r b{font-size:15px;font-weight:800}
 .tl-r small{font-size:11.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -1252,8 +1253,106 @@ function bubble(o, warna){
   return '<span class="bubble">' + h((o && o.emoji) || '📦') + '</span>';
 }
 function subIco(sid, size){ var x = SB[sid]; if (!x) return ico({icon:'box'}, size); return ico({icon:x.s.icon || x.k.icon, emoji:x.s.emoji || x.k.emoji, warna:x.s.warna || x.k.warna, ikon:x.s.ikon}, size); }
+/* ---------- katalog tempat bawaan: dikenali dari chat walau belum ada di Toko & tempat ---------- */
+/* [nama, kata kunci, warna, inisial atau '' , ikon garis atau '', sub-kategori otomatis] */
+var TEMPAT = [
+  ['Indomaret',['indomaret','indomart'],'#0B4EA2','IDM','','Belanja Supermarket'],
+  ['Alfamart',['alfamart','alfa mart'],'#E31E24','ALF','','Belanja Supermarket'],
+  ['Alfamidi',['alfamidi','midi'],'#E31E24','MID','','Belanja Supermarket'],
+  ['Lawson',['lawson'],'#0067B1','LWS','','Jajanan & Camilan'],
+  ['FamilyMart',['familymart','family mart','famima'],'#00A54F','FM','','Jajanan & Camilan'],
+  ['Superindo',['superindo','super indo'],'#E2231A','SPI','','Belanja Supermarket'],
+  ['Hypermart',['hypermart'],'#1C4AA8','HYP','','Belanja Supermarket'],
+  ['Transmart',['transmart','carrefour'],'#E3001B','TRM','','Belanja Supermarket'],
+  ['Lotte Mart',['lotte mart','lottemart','lotte grosir'],'#DA291C','LTE','','Belanja Supermarket'],
+  ['KFC',['kfc'],'#C8102E','KFC','','Makan di Luar'],
+  ["McDonald's",['mcd','mcdonald','mcdonalds','mekdi','meki'],'#DA291C','MCD','','Makan di Luar'],
+  ['Richeese',['richeese','richese'],'#E2231A','RCF','','Makan di Luar'],
+  ['HokBen',['hokben','hoka hoka bento'],'#D7141A','HB','','Makan di Luar'],
+  ['Pizza Hut',['pizza hut','pizzahut','phd'],'#C8102E','PH','','Makan di Luar'],
+  ['Solaria',['solaria'],'#5B9A3C','SLR','','Makan di Luar'],
+  ['Mixue',['mixue'],'#E60012','MXU','','Minuman & Kopi'],
+  ['Starbucks',['starbucks','sbux'],'#00704A','SBX','','Minuman & Kopi'],
+  ['Janji Jiwa',['janji jiwa'],'#3E2A1E','JJ','','Minuman & Kopi'],
+  ['Kopi Kenangan',['kopi kenangan','kenangan'],'#5A2E1B','KKN','','Minuman & Kopi'],
+  ['Point Coffee',['point coffee','pointcoffee'],'#8B1C24','PC','','Minuman & Kopi'],
+  ['Chatime',['chatime'],'#5B2C83','CHT','','Minuman & Kopi'],
+  ['Shell',['shell'],'#F2C200','SHL','','Bensin'],
+  ['Kimia Farma',['kimia farma','kimiafarma'],'#F47920','KF','','Obat & Apotek'],
+  ['Apotek K24',['k24','apotek k24'],'#00A651','K24','','Obat & Apotek'],
+  ['Guardian',['guardian'],'#E2007A','GRD','','Perawatan Diri'],
+  ['Watsons',['watsons','watson'],'#00A0AF','WTS','','Perawatan Diri'],
+  ['Gramedia',['gramedia'],'#0060AF','GRA','','Hobi'],
+  ['Matahari',['matahari dept','matahari store','matahari'],'#F4A300','MTH','','Pakaian & Alas Kaki'],
+  ['ACE',['ace hardware','azko','ace'],'#E31837','ACE','','Peralatan Rumah'],
+  ['Informa',['informa'],'#F15A22','INF','','Furnitur & Dekorasi'],
+  ['Miniso',['miniso'],'#E60012','MNS','',''],
+  ['Lazada',['lazada'],'#1A0FA3','LZD','','Belanja Online'],
+  ['TikTok Shop',['tiktok shop','tiktokshop'],'#111111','TTS','','Belanja Online'],
+  ['Blibli',['blibli'],'#0095DA','BLI','','Belanja Online'],
+  ['XXI',['xxi','cinema xxi'],'#B08D3C','XXI','','Nonton'],
+  ['CGV',['cgv'],'#E71A0F','CGV','','Nonton'],
+  ['Warung',['warung','warkop','toko kelontong','kelontong'],'#A0703C','','store',''],
+  ['Rumah Makan',['rumah makan','rm','resto','restoran','warteg','warung makan'],'#D9573B','','utensils',''],
+  ['Kantin',['kantin'],'#E5A93A','','utensils',''],
+  ['Kafe',['kafe','cafe','coffee shop'],'#6F4E37','','coffee',''],
+  ['Pasar Malam',['pasar malam'],'#5B4B8A','','basket',''],
+  ['Apotek',['apotek','apotik'],'#2E8C85','','pill',''],
+  ['Klinik',['klinik','puskesmas'],'#E08F86','','steth',''],
+  ['Bengkel',['bengkel'],'#5A6270','','wrench',''],
+  ['Laundry',['laundry','londri','binatu'],'#5FA8C9','','shirt',''],
+  ['Toko Bangunan',['toko bangunan','tb'],'#A0522D','','bricks',''],
+  ['Pertamini',['pertamini','bensin eceran'],'#D9573B','','fuel','Bensin'],
+  ['Fotokopi',['fotokopi','fotocopy','photocopy'],'#4A5578','','doc',''],
+  ['Pangkas Rambut',['barbershop','pangkas rambut','pangkas','salon'],'#2C3E6B','','scissors',''],
+  ['Toko Kue',['toko kue','bakery','toko roti'],'#C8875E','','cookie',''],
+  ['Pet Shop',['pet shop','petshop'],'#7FA071','','paw',''],
+  ['Konter Pulsa',['konter','konter pulsa'],'#4A5578','','phone','']
+];
+function katalogCari(t, cur, minLen){
+  var best = null;
+  TEMPAT.forEach(function(x){
+    if (S.cfg.toko.some(function(o){ return norm(o.nama).trim() === norm(x[0]).trim(); })) return;
+    var c = cocok(t, [x[0]].concat(x[1]).filter(function(k){ return norm(k).trim().length >= (minLen || 0); })); if (c && (!best || c.len > best.len)) best = {x:x, len:c.len};
+  });
+  if (!best) return null;
+  /* toko yang sudah ada menang, kecuali nama merek katalog persis disebut dan sama panjang atau lebih panjang (mis. Alfamidi vs kata kunci Alfamart) */
+  if (cur && (best.len < cur.len || !cocok(t, [best.x[0]]))) return null;
+  return best;
+}
+function tempatKatalog(t, cur){
+  var best = katalogCari(t, cur, 0);
+  if (!best) return null;
+  var x = best.x, o = {id:uid('o'), nama:x[0], kata:x[1].slice(), warna:x[2], inisial:x[3], icon:x[4], subNama:x[5], auto:true};
+  S.cfg.toko.push(o); TK[o.id] = o; simpanCfg(true);
+  return {o:o, len:best.len};
+}
+/* logo bawaan di folder tempat/ (dipakai bila toko belum punya logo unggahan sendiri) */
+var LOGO_TEMPAT = {indomaret:'indomaret', alfamidi:'alfamidi', shopee:'shopee'};
+function icoToko(o, size){
+  o = o || {};
+  if (!(o.ikon && S.ikon[o.ikon])) {
+    var ks = [o.nama].concat(o.kata || []), f = '';
+    ks.forEach(function(k){ var n = norm(k).trim().replace(/\s+/g, ''); if (!f && LOGO_TEMPAT[n]) f = LOGO_TEMPAT[n]; });
+    if (f) return '<span class="ic" style="width:' + size + 'px;height:' + size + 'px;border-radius:' + Math.round(size * .3) + 'px;overflow:hidden;background:#fff;box-shadow:inset 0 0 0 1px rgba(0,0,0,.06)"><img src="tempat/' + f + '.jpg" alt=""></span>';
+  }
+  return ico(o, size);
+}
+/* catatan lama yang belum bertanda tempat: dikenali dari teks catatannya saat ditampilkan (data di Sheet tidak diubah) */
+var TOKO_TEMP = {};
+function tokoDari(t){
+  if (!t) return null;
+  if (t.toko && TK[t.toko]) return TK[t.toko];
+  if (t.jenis === 'Transfer' || !t.catatan) return null;
+  var tx = norm(t.catatan), cur = null;
+  S.cfg.toko.forEach(function(o){ var c = cocok(tx, [o.nama].concat(o.kata || [])); if (c && c.len >= 3 && (!cur || c.len > cur.len)) cur = {o:o, len:c.len}; });
+  var k = katalogCari(tx, cur, 3);
+  if (k) { var x = k.x; return TOKO_TEMP[x[0]] || (TOKO_TEMP[x[0]] = {id:'~' + x[0], nama:x[0], kata:x[1].slice(), warna:x[2], inisial:x[3], icon:x[4], subNama:x[5]}); }
+  return cur ? cur.o : null;
+}
+var SVG_PIN = '<svg class="pin" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg>';
 function txIco(t, size){
-  if (t.toko && TK[t.toko]) return ico(TK[t.toko], size);
+  var tk = tokoDari(t); if (tk) return icoToko(tk, size);
   if (t.jenis === 'Transfer') { if (T[t.target]) return ico(T[t.target], size); return ico(D[t.tujuan] || {icon:'undo'}, size); }
   return subIco(t.sub, size);
 }
@@ -1263,13 +1362,13 @@ function txJudul(t){
     return 'Transfer ke ' + (D[t.tujuan] ? D[t.tujuan].nama : '?');
   }
   var x = SB[t.sub];
-  return x ? x.s.nama : (t.catatan || t.jenis);
+  return x ? x.s.nama : tokoDari(t) ? tokoDari(t).nama : (t.catatan || t.jenis);
 }
 function txSub(t){
   var p = [];
   if (t.jenis === 'Transfer') p.push((D[t.dompet] ? D[t.dompet].nama : '?') + ' → ' + (D[t.tujuan] ? D[t.tujuan].nama : '?'));
   else { var x = SB[t.sub]; if (x) p.push(x.k.nama); if (D[t.dompet]) p.push(D[t.dompet].nama); }
-  if (TK[t.toko]) p.push(TK[t.toko].nama);
+  if (tokoDari(t)) p.push(tokoDari(t).nama);
   if (t.oleh && A[t.oleh]) p.push(A[t.oleh].nama);
   return p.join(' · ');
 }
@@ -1499,6 +1598,7 @@ function parse(text, akunId){
 
   var tk = null;
   S.cfg.toko.forEach(function(o){ var c = cocok(t, [o.nama].concat(o.kata || [])); if (c && (!tk || c.len > tk.len)) tk = {o:o, len:c.len}; });
+  var kt = tempatKatalog(t, tk); if (kt) tk = kt;
   if (tk) {
     p.toko = tk.o.id;
     if (!sh && tk.o.subNama) {
@@ -1737,7 +1837,7 @@ function txKartu(t){
   var tags = '';
   if (t.jenis === 'Transfer') tags += '<span class="tl-tag" style="--c:#5C8FB0">' + (T[t.target] ? '🪙 Nabung' : '⇄ Transfer') + '</span>';
   else if (x) tags += '<span class="tl-tag" style="--c:' + h(warna) + '">' + h(x.k.nama) + '</span>';
-  if (TK[t.toko]) tags += '<span class="tl-tag" style="--c:#8A7F72">' + h(TK[t.toko].nama) + '</span>';
+  if (tokoDari(t)) tags += '<span class="tl-tag tl-tempat" style="--c:#8A7F72">' + SVG_PIN + h(tokoDari(t).nama) + '</span>';
   var siapa = t.oleh && A[t.oleh] && (t.oleh !== S.me || A[a].bersama) ? '<span class="tl-who" style="background:' + h(A[t.oleh].warna || '#999') + '">' + h(A[t.oleh].nama.charAt(0)) + '</span>' : '';
   var cat = String(t.catatan || '').trim(), judul = txJudul(t);
   var dp = t.jenis === 'Transfer' ? (D[t.dompet] ? D[t.dompet].nama : '') + ' → ' + (D[t.tujuan] ? D[t.tujuan].nama : '') : (D[t.dompet] ? D[t.dompet].nama : '');
@@ -3450,7 +3550,7 @@ function bukaDetail(id){
   rows.push([t.jenis === 'Transfer' ? 'Dari' : 'Dompet', D[t.dompet] ? D[t.dompet].nama + ' (' + (A[D[t.dompet].akun] || {}).nama + ')' : '—']);
   if (t.jenis === 'Transfer') rows.push(['Ke', D[t.tujuan] ? D[t.tujuan].nama + ' (' + (A[D[t.tujuan].akun] || {}).nama + ')' : '—']);
   if (T[t.target]) rows.push(['Target', T[t.target].nama]);
-  if (TK[t.toko]) rows.push(['Toko', TK[t.toko].nama]);
+  if (tokoDari(t)) rows.push(['Toko', tokoDari(t).nama]);
   if (t.catatan) rows.push(['Catatan', t.catatan]);
   rows.push(['Dicatat oleh', A[t.oleh] ? A[t.oleh].nama : t.oleh]);
   bukaSheet(head('Detail transaksi') + '<div style="display:flex;gap:12px;align-items:center;margin:6px 0 4px">' + txIco(t, 54) + '<div><b style="font-size:17px">' + h(txJudul(t)) + '</b><div style="font-size:24px;font-weight:800" class="num">' + rp(t.jumlah) + '</div></div></div>' +
@@ -3655,7 +3755,7 @@ function bukaDompetDetail(did, m, buka){
         Object.keys(sg).map(function(k){ return sg[k]; }).sort(function(a, b){ return b.total - a.total; }).map(function(o){
           return '<div class="dp-sub"><div class="dp-sh">' + txIco(o.t0, 30) + '<b>' + h(o.nama) + '</b><span class="num">' + rp(o.total) + '</span></div>' +
             urut(o.list).map(function(t){ var c = String(t.catatan || '').trim();
-              return '<button class="dp-r" data-act="detail" data-id="' + h(t.id) + '"><span class="dp-dt">' + tglObj(t.tanggal).getDate() + ' ' + BLN[tglObj(t.tanggal).getMonth()] + '</span><span class="dp-c">' + h(c && c.length < 70 ? c : (TK[t.toko] ? TK[t.toko].nama : txJudul(t))) + '</span><span class="num">' + rp(t.jumlah) + '</span></button>'; }).join('') + '</div>';
+              return '<button class="dp-r" data-act="detail" data-id="' + h(t.id) + '"><span class="dp-dt">' + tglObj(t.tanggal).getDate() + ' ' + BLN[tglObj(t.tanggal).getMonth()] + '</span><span class="dp-c">' + h(c && c.length < 70 ? c : (tokoDari(t) ? tokoDari(t).nama : txJudul(t))) + '</span><span class="num">' + rp(t.jumlah) + '</span></button>'; }).join('') + '</div>';
         }).join('') + '</div>';
     } else html += '<div class="hint" style="text-align:center;margin:-2px 0 10px">Ketuk kategori untuk melihat rinciannya.</div>';
   }
@@ -3701,7 +3801,7 @@ function viewAtur(){
     return {act:'form-target', id:t.id, ico:ico(t, 40), t:t.nama, s:t.nominal ? singkat(Math.max(0, progresTarget(t.id))) + ' / ' + singkat(t.nominal) : 'tanpa target', s2:t.nominal ? 'Target ' + rp(t.nominal) : 'Nominal belum diatur'};
   }));
   html += bagianGrid('toko', 'Toko & tempat', 'edit-toko', '+ Toko', S.cfg.toko.map(function(o){
-    return {act:'edit-toko', id:o.id, ico:ico(o, 40), t:o.nama, s:o.subNama ? '→ ' + o.subNama : '—', s2:'→ ' + (o.subNama || '—') + ' · ' + (o.kata || []).join(', ')};
+    return {act:'edit-toko', id:o.id, ico:icoToko(o, 40), t:o.nama, s:o.subNama ? '→ ' + o.subNama : '—', s2:'→ ' + (o.subNama || '—') + ' · ' + (o.kata || []).join(', ')};
   }));
 
   html += '<div class="sec"><h3>Lainnya</h3></div><div class="card">' +
