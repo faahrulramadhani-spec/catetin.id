@@ -387,6 +387,8 @@ main{max-width:600px;margin:0 auto;padding-bottom:130px}
 .chatbar input{flex:1;min-width:0;padding:12px 16px;border-radius:999px;border:1.5px solid var(--line);background:var(--card);outline:none;font-size:16px}
 .chatbar input:focus,.chatbar textarea:focus{border-color:var(--acc)}
 .chatbar textarea{flex:1;min-width:0;display:block;box-sizing:border-box;min-height:46px;max-height:132px;padding:11px 16px;line-height:21px;border-radius:23px;border:1.5px solid var(--line);background:var(--card);outline:none;font-size:16px;font-family:inherit;color:inherit;resize:none;overflow-y:auto}
+.chatbar .cam{width:46px;height:46px;border-radius:50%;background:var(--card);border:1.5px solid var(--line);color:var(--ink);flex:none;display:grid;place-items:center}.chatbar .cam svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.nota-th{display:block;width:64px;height:64px;border-radius:12px;object-fit:cover;margin-bottom:6px}.nota-it{display:flex;justify-content:space-between;gap:10px;font-size:13px}.nota-it span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.nota-w{margin-top:8px;padding:8px 10px;border-radius:12px;background:var(--soft);font-size:13px}
 .chatbar .send{width:46px;height:46px;border-radius:50%;background:var(--acc);color:#fff;font-size:20px;font-weight:800;flex:none}
 .typing{opacity:.6;font-style:italic}
 
@@ -405,7 +407,7 @@ nav svg{width:25px;height:25px}
 .dial-list{pointer-events:none;display:flex;flex-direction:column;align-items:flex-end;gap:12px}
 .dial-it{display:flex;align-items:center;gap:10px;opacity:0;transform:translateY(16px) scale(.9);pointer-events:none;transition:opacity .18s,transform .22s}
 .dial.open .dial-it{opacity:1;transform:none;pointer-events:auto}
-.dial.open .dial-it:nth-child(4){transition-delay:0s}.dial.open .dial-it:nth-child(3){transition-delay:.03s}.dial.open .dial-it:nth-child(2){transition-delay:.06s}.dial.open .dial-it:nth-child(1){transition-delay:.09s}
+.dial.open .dial-it:nth-child(5){transition-delay:0s}.dial.open .dial-it:nth-child(4){transition-delay:.02s}.dial.open .dial-it:nth-child(3){transition-delay:.03s}.dial.open .dial-it:nth-child(2){transition-delay:.06s}.dial.open .dial-it:nth-child(1){transition-delay:.09s}
 .dl{background:#2B2433;color:#fff;font-weight:700;font-size:15px;padding:10px 16px;border-radius:999px;box-shadow:0 4px 12px rgba(0,0,0,.2);text-align:right}
 .dl small{display:block;font-size:11.5px;font-weight:500;opacity:.75;margin-top:1px}
 .di{width:52px;height:52px;border-radius:50%;background:var(--card);display:grid;place-items:center;color:var(--acc);box-shadow:0 4px 14px rgba(43,36,51,.18);flex:none;margin-right:4px}
@@ -1050,10 +1052,12 @@ html[data-gaya=kalem]{--acc:#111!important;--acc-t:#1111!important}
   <div class="chatbar hidden" id="chatbar">
     <div class="ex" id="chat-ex"></div>
     <form id="chat-form" autocomplete="off">
+      <button class="cam" type="button" data-act="nota" aria-label="Foto nota"><svg viewBox="0 0 24 24"><path d="M4 8h3l1.6-2.4h6.8L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.6"/></svg></button>
       <textarea id="chat-in" rows="1" placeholder="cth: beli bensin 20rb pake tunai" enterkeyhint="enter" autocapitalize="sentences"></textarea>
       <button class="send" type="submit" aria-label="Kirim">↑</button>
     </form>
   </div>
+  <input type="file" id="nota-in" accept="image/*" hidden>
   <nav>
     <button data-act="nav" data-v="home" id="n-home"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/></svg>Ringkasin</button>
     <button data-act="nav" data-v="riwayat" id="n-riwayat"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg>Catetan</button>
@@ -1065,6 +1069,7 @@ html[data-gaya=kalem]{--acc:#111!important;--acc-t:#1111!important}
   <div class="dial" id="dial">
     <div class="dial-list">
       <button data-act="dial-go" data-v="chat" class="dial-it star"><span class="dl">diCatetin<small>ketik aja, langsung kebaca</small></span><span class="di"><svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/><path d="M9 11h.01M12 11h.01M15 11h.01" stroke-width="2.6"/></svg></span></button>
+      <button data-act="dial-go" data-v="nota" class="dial-it"><span class="dl">Foto nota<small>struk atau pesanan online</small></span><span class="di"><svg viewBox="0 0 24 24"><path d="M4 8h3l1.6-2.4h6.8L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.6"/></svg></span></button>
       <button data-act="dial-go" data-v="Transfer" class="dial-it"><span class="dl">Transfer antar dompet</span><span class="di"><svg viewBox="0 0 24 24"><path d="M4 8h14l-3-3M20 16H6l3 3"/></svg></span></button>
       <button data-act="dial-go" data-v="Pemasukan" class="dial-it"><span class="dl">Tambah pemasukan</span><span class="di in"><svg viewBox="0 0 24 24"><path d="M12 4v13M6 11l6 6 6-6M5 20h14"/></svg></span></button>
       <button data-act="dial-go" data-v="Pengeluaran" class="dial-it"><span class="dl">Tambah pengeluaran</span><span class="di out"><svg viewBox="0 0 24 24"><path d="M12 20V7M6 13l6-6 6 6M5 4h14"/></svg></span></button>
@@ -3322,6 +3327,7 @@ function prosesAntri(){
   var seg = q.list.shift();
   S.pending = parse(seg.teks, S.akun);
   if (seg.tgl) S.pending.tanggal = seg.tgl;
+  if (seg.nota) S.pending.nota = seg.nota;
   if (q.total > 1) S.pending.urut = (q.total - q.list.length) + '/' + q.total;
   lanjut();
 }
@@ -3550,6 +3556,81 @@ function simpanSemuaDraft(){
 function simpanTx(t){
   t.ringkasan = txRingkasan(t);
   return call('tambahTx', t).then(function(r){ t.id = r.id; t.dibuat = r.dibuat; S.tx.push(t); return t; });
+}
+
+/* =========================================================
+   FOTO NOTA
+   ========================================================= */
+function pilihNota(){ var f = $('nota-in'); if (f) { f.value = ''; f.click(); } }
+function kecilkanNota(file){
+  return new Promise(function(ok, gagal){
+    var url = URL.createObjectURL(file), im = new Image();
+    im.onload = function(){
+      var w = im.naturalWidth, hh = im.naturalHeight;
+      function gambar(maks, q){
+        var k = Math.min(1, maks / Math.max(w, hh)), c = document.createElement('canvas');
+        c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(hh * k));
+        var g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height);
+        return c.toDataURL('image/jpeg', q);
+      }
+      var data = gambar(1800, .78); if (data.length > 5.5e6) data = gambar(1300, .7);
+      var th = gambar(120, .7); URL.revokeObjectURL(url); ok({data:data, thumb:th});
+    };
+    im.onerror = function(){ URL.revokeObjectURL(url); gagal(new Error('Foto tidak bisa dibuka. Coba foto lain.')); };
+    im.src = url;
+  });
+}
+function bacaFotoNota(file){
+  if (!file) return;
+  if (S.view !== 'chat') { S.view = 'chat'; render(); }
+  var iMe = S.chat.length; S.chat.push({from:'me', html:'📷 Foto nota'});
+  var iBot = S.chat.length; S.chat.push({from:'bot', html:'<span class="typing">Membaca nota…</span>'}); renderChat();
+  kecilkanNota(file).then(function(f){
+    S.chat[iMe].html = '<img class="nota-th" src="' + f.thumb + '" alt="">📷 Foto nota'; renderChat();
+    return call('bacaNota', f.data);
+  }).then(function(r){ hasilNota(r, iBot); })
+    .catch(function(e){ S.chat[iBot] = {from:'bot', html:'😕 ' + h(msg(e)) + '<div class="hint">Kamu tetap bisa ketik manual, misalnya <b>belanja indomaret 45rb bri</b>.</div>'}; renderChat(); });
+}
+function metodeNota(m){ m = String(m || '').trim(); return /^(tunai|cash)$/i.test(m) ? 'tunai' : (!m || /qris/i.test(m)) ? '' : m; }
+function hasilNota(r, idx){
+  r = r || {};
+  var total = Math.round(Number(r.total) || 0);
+  if (total <= 0) { S.chat[idx] = {from:'bot', html:'Hmm, ini kayaknya bukan nota, atau totalnya tidak terbaca. Coba foto ulang yang lebih jelas, atau ketik manual.'}; renderChat(); return; }
+  var tempat = String(r.tempat || '').trim(), tgl = /^\d{4}-\d{2}-\d{2}$/.test(r.tanggal || '') ? r.tanggal : '', cat = '';
+  if (!tgl) cat = 'Tanggal di nota tidak terbaca, kupakai hari ini.';
+  else if (tgl > today() || tgl < geserTgl(today(), -120)) { cat = 'Tanggal di nota (' + tglPanjang(tgl) + ') kelihatan janggal, kupakai hari ini. Ubah kalau perlu.'; tgl = ''; }
+  tgl = tgl || today();
+  var item = (r.item || []).filter(function(x){ return x && x.nama; });
+  var dobel = (S.tx || []).filter(function(t){ return t.jenis === 'Pengeluaran' && t.tanggal === tgl && Math.round(t.jumlah) === total; })[0];
+  var id = uid('n');
+  S.nota = {id:id, tempat:tempat, tgl:tgl, total:total, metode:String(r.metode || ''), item:item};
+  var metode = metodeNota(S.nota.metode);
+  var petunjuk = item.slice(0, 3).map(function(x){ return x.nama.replace(/[^a-zA-Z ]/g, ' '); }).join(' ').replace(/\s+/g, ' ').trim();
+  var teks = ('belanja ' + tempat + ' ' + total + (metode ? ' pake ' + metode : '') + ' ' + petunjuk).replace(/\s+/g, ' ').trim();
+  var baris = item.slice(0, 6).map(function(x){ return '<div class="nota-it"><span>' + h(x.nama) + '</span><span>' + (x.harga ? rp(x.harga) : '') + '</span></div>'; }).join('') + (item.length > 6 ? '<div class="hint">+' + (item.length - 6) + ' item lainnya</div>' : '');
+  var bisaPecah = item.filter(function(x){ return x.harga > 0; }).length >= 2;
+  S.chat[idx] = {from:'bot', html:'🧾 <b>' + h(tempat || 'Nota') + '</b> · ' + h(tglPanjang(tgl)) + ' · <b>' + rp(total) + '</b>' + (baris ? '<div style="margin-top:6px">' + baris + '</div>' : '') +
+    (cat ? '<div class="nota-w">' + h(cat) + '</div>' : '') +
+    (dobel ? '<div class="nota-w">⚠️ Sudah ada catatan di tanggal itu dengan nominal sama (' + h(txJudul(dobel)) + '). Hapus draf di bawah kalau ini dobel.</div>' : '') +
+    (bisaPecah ? '<div class="chips"><button class="chip" data-act="nota-pecah">✂️ Pecah per item</button></div>' : '')};
+  renderChat();
+  S.antri = {list:[], total:1, drafts:[]};
+  S.pending = parse(teks, S.akun); S.pending.tanggal = tgl; S.pending.nota = id;
+  lanjut();
+}
+function pecahNota(){
+  var n = S.nota; if (!n) return;
+  Object.keys(S.draft || {}).forEach(function(did){ var d = S.draft[did]; if (d.p && d.p.nota === n.id) { delete S.draft[did]; S.chat[d.idx] = {from:'bot', html:'<span class="hint">✂️ Diganti pecahan per item</span>'}; } });
+  if (S.pending && S.pending.nota === n.id) S.pending = null;
+  var metode = metodeNota(n.metode);
+  var list = n.item.filter(function(x){ return x.harga > 0; }).map(function(x){
+    return {teks:('beli ' + x.nama.replace(/[^a-zA-Z ]/g, ' ') + ' ' + x.harga + ' ' + n.tempat + (metode ? ' pake ' + metode : '')).replace(/\s+/g, ' ').trim(), tgl:n.tgl, nota:n.id};
+  });
+  if (!list.length) return;
+  var selisih = n.total - n.item.reduce(function(a, x){ return a + (x.harga || 0); }, 0);
+  bot('Kupecah jadi <b>' + list.length + ' catatan</b>.' + (Math.abs(selisih) >= 1 ? ' Catatan: jumlah item beda <b>' + rp(Math.abs(selisih)) + '</b> dari total nota (' + (selisih < 0 ? 'mungkin ada diskon' : 'mungkin ada ongkir atau pajak') + ').' : ''));
+  S.antri = {list:list, total:list.length, drafts:[]};
+  prosesAntri();
 }
 
 /* =========================================================
@@ -4537,7 +4618,9 @@ document.addEventListener('click', function(e){
     case 'dp-buka': bukaDompetDetail(S.dp.did, S.dp.m, S.dp.buka === v ? '' : v); setTimeout(function(){ var e = document.querySelector('.dp-det'); if (e) e.scrollIntoView({behavior:'smooth', block:'nearest'}); }, 60); break;
     case 'tambah': bukaTambah(); break;
     case 'dial': if ($('dial').classList.contains('open')) tutupDial(); else { $('dial').classList.add('open'); $('dial-bg').classList.remove('hidden'); } break;
-    case 'dial-go': tutupDial(); if (v === 'chat') { S.view = 'chat'; render(); setTimeout(function(){ if ($('chat-in')) $('chat-in').focus(); }, 60); } else bukaTambah({jenis:v}); break;
+    case 'nota': pilihNota(); break;
+    case 'nota-pecah': pecahNota(); break;
+    case 'dial-go': tutupDial(); if (v === 'nota') { pilihNota(); } else if (v === 'chat') { S.view = 'chat'; render(); setTimeout(function(){ if ($('chat-in')) $('chat-in').focus(); }, 60); } else bukaTambah({jenis:v}); break;
     case 'transfer': bukaTambah({jenis:'Transfer'}); break;
     case 'setor': {
       var tg = T[id], tuj = tg ? dompetTarget(tg) : null;
@@ -4733,6 +4816,7 @@ document.addEventListener('change', function(e){
 ['lg-email','lg-sandi'].forEach(function(i){ $(i).addEventListener('keydown', function(e){ if (e.key === 'Enter') lgMasuk(); }); });
 ['dt-kode','dt-sandi2'].forEach(function(i){ $(i).addEventListener('keydown', function(e){ if (e.key === 'Enter') dtSimpan(); }); });
 function ukurChat(){ var i = $('chat-in'); if (!i) return; i.style.height = 'auto'; i.style.height = Math.min(132, i.scrollHeight + 3) + 'px'; }
+$('nota-in').addEventListener('change', function(){ var f = this.files && this.files[0]; if (f) bacaFotoNota(f); });
 $('chat-form').addEventListener('submit', function(e){ e.preventDefault(); var i = $('chat-in'); kirimChat(i.value); i.value = ''; ukurChat(); });
 $('chat-in').addEventListener('input', ukurChat);
 /* HP: Enter = baris baru (kirim lewat tombol panah). Komputer: Enter = kirim, Shift+Enter = baris baru */
