@@ -383,9 +383,10 @@ main{max-width:600px;margin:0 auto;padding-bottom:130px}
 .chatbar .ex{display:flex;gap:6px;overflow-x:auto;margin-bottom:8px;scrollbar-width:none}
 .chatbar .ex::-webkit-scrollbar{display:none}
 .chatbar .ex button{flex:none;font-size:12.5px;padding:6px 11px;border:1.5px solid var(--line);border-radius:999px;background:var(--card);font-weight:600}
-.chatbar form{display:flex;gap:8px;max-width:600px;margin:0 auto}
+.chatbar form{display:flex;gap:8px;max-width:600px;margin:0 auto;align-items:flex-end}
 .chatbar input{flex:1;min-width:0;padding:12px 16px;border-radius:999px;border:1.5px solid var(--line);background:var(--card);outline:none;font-size:16px}
-.chatbar input:focus{border-color:var(--acc)}
+.chatbar input:focus,.chatbar textarea:focus{border-color:var(--acc)}
+.chatbar textarea{flex:1;min-width:0;display:block;box-sizing:border-box;min-height:46px;max-height:132px;padding:11px 16px;line-height:21px;border-radius:23px;border:1.5px solid var(--line);background:var(--card);outline:none;font-size:16px;font-family:inherit;color:inherit;resize:none;overflow-y:auto}
 .chatbar .send{width:46px;height:46px;border-radius:50%;background:var(--acc);color:#fff;font-size:20px;font-weight:800;flex:none}
 .typing{opacity:.6;font-style:italic}
 
@@ -963,7 +964,7 @@ nav>button.on svg{stroke:#fff;background:var(--acc);box-shadow:0 4px 10px color-
   <div class="chatbar hidden" id="chatbar">
     <div class="ex" id="chat-ex"></div>
     <form id="chat-form" autocomplete="off">
-      <input id="chat-in" placeholder="cth: beli bensin 20rb pake tunai" enterkeyhint="send">
+      <textarea id="chat-in" rows="1" placeholder="cth: beli bensin 20rb pake tunai" enterkeyhint="enter" autocapitalize="sentences"></textarea>
       <button class="send" type="submit" aria-label="Kirim">↑</button>
     </form>
   </div>
@@ -1340,12 +1341,14 @@ function icoToko(o, size){
 }
 /* catatan lama yang belum bertanda tempat: dikenali dari teks catatannya saat ditampilkan (data di Sheet tidak diubah) */
 var TOKO_TEMP = {};
+var KATA_TOKO = {indomaret:['idm','indo maret'], alfamart:['afm','alfa mart']};
+function kataToko(o){ return [o.nama].concat(o.kata || [], KATA_TOKO[norm(o.nama).trim()] || []); }
 function tokoDari(t){
   if (!t) return null;
   if (t.toko && TK[t.toko]) return TK[t.toko];
   if (t.jenis === 'Transfer' || !t.catatan) return null;
   var tx = norm(t.catatan), cur = null;
-  S.cfg.toko.forEach(function(o){ var c = cocok(tx, [o.nama].concat(o.kata || [])); if (c && c.len >= 3 && (!cur || c.len > cur.len)) cur = {o:o, len:c.len}; });
+  S.cfg.toko.forEach(function(o){ var c = cocok(tx, kataToko(o)); if (c && c.len >= 3 && (!cur || c.len > cur.len)) cur = {o:o, len:c.len}; });
   var k = katalogCari(tx, cur, 3);
   if (k) { var x = k.x; return TOKO_TEMP[x[0]] || (TOKO_TEMP[x[0]] = {id:'~' + x[0], nama:x[0], kata:x[1].slice(), warna:x[2], inisial:x[3], icon:x[4], subNama:x[5]}); }
   return cur ? cur.o : null;
@@ -1597,7 +1600,7 @@ function parse(text, akunId){
   if (!sh && tipe === 'keluar') { var sm = cariSub('masuk'); if (sm) { sh = sm; p.jenis = 'Pemasukan'; tipe = 'masuk'; } }
 
   var tk = null;
-  S.cfg.toko.forEach(function(o){ var c = cocok(t, [o.nama].concat(o.kata || [])); if (c && (!tk || c.len > tk.len)) tk = {o:o, len:c.len}; });
+  S.cfg.toko.forEach(function(o){ var c = cocok(t, kataToko(o)); if (c && (!tk || c.len > tk.len)) tk = {o:o, len:c.len}; });
   var kt = tempatKatalog(t, tk); if (kt) tk = kt;
   if (tk) {
     p.toko = tk.o.id;
@@ -3191,7 +3194,7 @@ function bacaTanggal(raw){
   var t = ' ' + String(raw).toLowerCase() + ' ', t0 = today(), m;
   if (/\s(kemarin lusa|kemaren lusa)\s/.test(t)) return {tgl:geserTgl(t0, -2), re:/kemar[ie]n lusa/i};
   if ((m = /\s(\d{1,2})\s*hari\s*(yang\s*)?lalu\s/.exec(t))) return {tgl:geserTgl(t0, -Math.min(60, +m[1])), re:/\d{1,2}\s*hari\s*(yang\s*)?lalu/i};
-  if (/\s(kemarin|kemaren|kmrn|kmarin)\s/.test(t)) return {tgl:geserTgl(t0, -1), re:/kemarin|kemaren|kmrn|kmarin/i};
+  if (/\s(kemarin|kemaren|kmrn|kmarin|kmrin|kmren|kmaren|kemarn)\s/.test(t)) return {tgl:geserTgl(t0, -1), re:/kemarin|kemaren|kmrn|kmarin|kmrin|kmren|kmaren|kemarn/i};
   if ((m = /\s(?:tgl|tanggal)\.?\s*(\d{1,2})(?:[\/\-](\d{1,2}))?\s/.exec(t))) {
     var d = +m[1], bln = m[2] ? +m[2] : +t0.slice(5, 7), th = +t0.slice(0, 4);
     if (d >= 1 && d <= 31) {
@@ -3232,9 +3235,28 @@ function prosesAntri(){
   if (q.total > 1) S.pending.urut = (q.total - q.list.length) + '/' + q.total;
   lanjut();
 }
+function bersihTgl(sg, tg){ return (tg ? sg.replace(tg.re, ' ') : sg).replace(/\s+/g, ' ').trim(); }
+function lanjutanSaja(p){ return !adaNominal(p) && /^(pake|pakai|pakek|via|dari|ke|di|buat|untuk|utk|bayar pake)\b/i.test(p); }
 function mulaiAntri(text){
-  var global = bacaTanggal(text), segs = pecahPesan(text);
-  var list = segs.map(function(sg){ var tg = bacaTanggal(sg); return {teks: (tg ? sg.replace(tg.re, ' ') : (global ? sg.replace(global.re, ' ') : sg)).replace(/\s+/g, ' ').trim(), tgl: tg ? tg.tgl : (global ? global.tgl : '')}; }).filter(function(x){ return x.teks.replace(/[^a-z0-9]/gi, '').length > 1 && !/^(hari ini|tadi|barusan)$/i.test(x.teks); });
+  var list = [], global = null;
+  if (/\n/.test(text)) {
+    /* beberapa baris: tiap baris punya tanggalnya sendiri; baris yang hanya berisi tanggal (mis. "kemarin") jadi judul untuk baris di bawahnya */
+    var cur = '';
+    String(text).split(/\n/).forEach(function(line){
+      line = line.trim(); if (!line) return;
+      var tg0 = bacaTanggal(line);
+      if (tg0 && !bersihTgl(line, tg0).replace(/[^a-z0-9]/gi, '')) { cur = tg0.tgl; return; }
+      pecahPesan(line).forEach(function(sg, i){
+        var tg = bacaTanggal(sg), teks = bersihTgl(sg, tg || tg0);
+        if (i === 0 && lanjutanSaja(sg) && list.length) { list[list.length - 1].teks += ' ' + teks; return; }
+        list.push({teks:teks, tgl: tg ? tg.tgl : tg0 ? tg0.tgl : cur});
+      });
+    });
+    list = list.filter(function(x){ return x.teks.replace(/[^a-z0-9]/gi, '').length > 1 && !/^(hari ini|tadi|barusan)$/i.test(x.teks); });
+  } else {
+    global = bacaTanggal(text);
+    list = pecahPesan(text).map(function(sg){ var tg = bacaTanggal(sg); return {teks: (tg ? sg.replace(tg.re, ' ') : (global ? sg.replace(global.re, ' ') : sg)).replace(/\s+/g, ' ').trim(), tgl: tg ? tg.tgl : (global ? global.tgl : '')}; }).filter(function(x){ return x.teks.replace(/[^a-z0-9]/gi, '').length > 1 && !/^(hari ini|tadi|barusan)$/i.test(x.teks); });
+  }
   if (!list.length) { bot('Belum ada yang bisa kucatat. Coba tulis misalnya <b>beli bensin 20rb pake tunai</b>.'); return; }
   S.antri = {list:list, total:list.length, drafts:[]};
   if (list.length > 1) bot('Aku menemukan <b>' + list.length + ' catatan</b>, kuproses satu per satu ya.' + (global && global.tgl !== today() ? ' Tanggal: <b>' + tglPanjang(global.tgl) + '</b>.' : ''));
@@ -3304,15 +3326,15 @@ function migrasiAng(){
    ========================================================= */
 function sapa(){
   var n = A[S.me] ? A[S.me].nama : '';
-  S.chat = [{from:'bot', html:'Halo ' + h(n) + '! Ketik saja catatanmu seperti chat biasa. Nanti kucek dulu, kamu tinggal ketuk Simpan.<br><br>Contoh:<br>• <b>beli bensin 20rb pake tunai</b><br>• <b>makan siang 25rb jago</b><br>• <b>belanja indomaret 45rb bri</b><br>• <b>gajian 5jt masuk bri</b><br>• <b>nabung 500rb ke rumah dari bri</b><br><br>Bisa sekaligus banyak, pisahkan dengan koma atau baris baru:<br>• <b>kemarin beli wetfood 45rb pake jago, bensin 20rb tunai</b><br>Tanggal bisa: <b>kemarin</b>, <b>2 hari lalu</b>, <b>tgl 10</b>.<br><br>Saldo nggak cocok? Ketik <b>saldo jago 2.150.000</b>.'}];
+  S.chat = [{from:'bot', html:'Halo ' + h(n) + '! Ketik saja catatanmu seperti chat biasa. Nanti kucek dulu, kamu tinggal ketuk Simpan.<br><br>Contoh:<br>• <b>beli bensin 20rb pake tunai</b><br>• <b>makan siang 25rb jago</b><br>• <b>belanja indomaret 45rb bri</b><br>• <b>gajian 5jt masuk bri</b><br>• <b>nabung 500rb ke rumah dari bri</b><br><br>Bisa sekaligus banyak, satu catatan per baris (Enter = baris baru, kirim dengan tombol panah). Tanggal boleh di tiap baris atau jadi judul:<br>• <b>kemarin</b><br>• <b>beli nasgor 25rb jago</b><br>• <b>hari ini</b><br>• <b>jajan indomaret 15rb bri</b><br>Atau pisahkan dengan koma: <b>bensin 20rb tunai, parkir 2rb tunai</b>.<br>Tanggal bisa: <b>kemarin</b>, <b>2 hari lalu</b>, <b>tgl 10</b>.<br><br>Saldo nggak cocok? Ketik <b>saldo jago 2.150.000</b>.'}];
 }
 function renderChat(){
   var a = A[S.akun];
   $('view').innerHTML = pageHead('diCatetin') + '<div class="wrap"><div class="hint" style="text-align:center;margin-bottom:8px">Mencatat untuk <b class=\"akc\" style=\"--c:' + h(a.warna) + '\">' + h(a.nama) + '</b></div><div id="chatlog">' +
     S.chat.map(function(m){ return '<div class="msg ' + m.from + '">' + m.html + '</div>'; }).join('') + '</div><div style="height:90px"></div></div>';
   var ex = a.bersama ? ['nabung 500rb ke rumah dari bri','setor 1jt nikah dari jago','beli semen 300rb pake tabungan'] :
-    ['makan siang 25rb jago','bensin 20rb tunai','grab 15rb gopay','indomaret 45rb bri','gajian 5jt bri','tarik tunai 100rb bri'];
-  $('chat-ex').innerHTML = ex.map(function(e){ return '<button type="button" data-act="contoh" data-v="' + h(e) + '">' + h(e) + '</button>'; }).join('');
+    ['📝 Catat banyak','makan siang 25rb jago','bensin 20rb tunai','grab 15rb gopay','indomaret 45rb bri','gajian 5jt bri','tarik tunai 100rb bri'];
+  $('chat-ex').innerHTML = ex.map(function(e){ var banyak = e.indexOf('📝') === 0; return '<button type="button" data-act="contoh" data-v="' + h(banyak ? 'kemarin\nmakan nasi goreng 25rb jago\nhari ini\nbeli jajan indomaret 15rb bri\nbensin 20rb tunai' : e) + '">' + h(e) + '</button>'; }).join('');
   setTimeout(function(){ window.scrollTo(0, document.body.scrollHeight); }, 30);
 }
 function bot(html){ S.chat.push({from:'bot', html:html}); if (S.view === 'chat') renderChat(); }
@@ -4500,7 +4522,7 @@ document.addEventListener('click', function(e){
     case 'kat-jenis': S.kat.jenis = v; renderKatalog(); break;
     case 'kat-pilih': editDompet(null, id); break;
     // chat
-    case 'contoh': $('chat-in').value = v; $('chat-in').focus(); break;
+    case 'contoh': $('chat-in').value = v; ukurChat(); $('chat-in').focus(); break;
     case 'undo':
       el.disabled = true; el.textContent = 'Membatalkan…';
       call('hapusTx', id).then(function(){ S.tx = S.tx.filter(function(t){ return t.id !== id; }); lepasLunas(id); bot('Oke, catatan tadi sudah dibatalkan.'); })
@@ -4619,7 +4641,15 @@ document.addEventListener('change', function(e){
 });
 ['lg-email','lg-sandi'].forEach(function(i){ $(i).addEventListener('keydown', function(e){ if (e.key === 'Enter') lgMasuk(); }); });
 ['dt-kode','dt-sandi2'].forEach(function(i){ $(i).addEventListener('keydown', function(e){ if (e.key === 'Enter') dtSimpan(); }); });
-$('chat-form').addEventListener('submit', function(e){ e.preventDefault(); var i = $('chat-in'); kirimChat(i.value); i.value = ''; });
+function ukurChat(){ var i = $('chat-in'); if (!i) return; i.style.height = 'auto'; i.style.height = Math.min(132, i.scrollHeight + 3) + 'px'; }
+$('chat-form').addEventListener('submit', function(e){ e.preventDefault(); var i = $('chat-in'); kirimChat(i.value); i.value = ''; ukurChat(); });
+$('chat-in').addEventListener('input', ukurChat);
+/* HP: Enter = baris baru (kirim lewat tombol panah). Komputer: Enter = kirim, Shift+Enter = baris baru */
+$('chat-in').addEventListener('keydown', function(e){
+  if (e.key !== 'Enter' || e.shiftKey || e.isComposing) return;
+  if (window.matchMedia && matchMedia('(pointer:coarse)').matches) return;
+  e.preventDefault(); $('chat-form').requestSubmit ? $('chat-form').requestSubmit() : $('chat-form').dispatchEvent(new Event('submit', {cancelable:true}));
+});
 document.addEventListener('submit', function(e){
   var f = e.target; if (!f.getAttribute || f.getAttribute('data-form') !== 'tugas') return;
   e.preventDefault(); var i = $('tg-in'), v = (i.value || '').trim(); if (!v) return;
