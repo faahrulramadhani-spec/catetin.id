@@ -922,6 +922,82 @@ nav>button.on svg{stroke:#fff;background:var(--acc);box-shadow:0 4px 10px color-
 .drow small{display:block;font-size:11px;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .drow b{font-size:13.5px;white-space:nowrap}
 .drow .more{border:1.5px dashed rgba(255,255,255,.6);background:transparent;font-weight:800;font-size:13px;padding:0 16px;min-height:44px}
+/* ===== Gaya Kalem (hitam putih) — aktif bila Aturin > Tampilan > Gaya = Kalem ===== */
+html[data-gaya=kalem]{--bg:#F5F5F3;--card:#fff;--ink:#111;--muted:#8B8B90;--line:#ECECEA;--soft:#F0F0EE;--acc:#111;--acc-t:#1111;--sh:0 1px 2px rgba(0,0,0,.03),0 8px 24px rgba(0,0,0,.05)}
+html[data-gaya=kalem] body{background:var(--bg)}
+html[data-gaya=kalem] .hero{background:var(--bg)!important;color:#111!important;border-radius:0!important;padding-bottom:70px!important}
+html[data-gaya=kalem] .hero::after,html[data-gaya=kalem] .hero .sun{display:none!important}
+html[data-gaya=kalem] .hero .switch,html[data-gaya=kalem] .hero .h-btn{background:#fff!important;color:#111!important;box-shadow:var(--sh)}
+html[data-gaya=kalem] .hero .switch i{background:#111!important}
+html[data-gaya=kalem] .hero .sapa{background:#fff!important;color:#111!important;box-shadow:var(--sh)}
+html[data-gaya=kalem] .hero .sapa button{background:#111!important;color:#fff!important}
+html[data-gaya=kalem] .hero .htabs{background:#E9E9E6!important}
+html[data-gaya=kalem] .hero .htabs button{color:#111!important}
+html[data-gaya=kalem] .hero .htabs button.on{background:#fff!important;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+html[data-gaya=kalem] .hero .mnav button,html[data-gaya=kalem] .hero .kt-tambah,html[data-gaya=kalem] .hero .eye{background:#fff!important;color:#111!important}
+html[data-gaya=kalem] .hero .h-l2,html[data-gaya=kalem] .hero .h-sub,html[data-gaya=kalem] .hero .h-slim{color:#8B8B90!important;opacity:1!important}
+html[data-gaya=kalem] .hero .h-v{color:#111!important}
+html[data-gaya=kalem] .hero .dots i{background:#CFCFCC!important}
+html[data-gaya=kalem] .hero .dots i.on{background:#111!important}
+html[data-gaya=kalem] .hero .kt-grup button{background:#fff!important;color:#555!important}
+html[data-gaya=kalem] .hero .kt-grup button.on{background:#111!important;color:#fff!important}
+html[data-gaya=kalem] .tgw{background:var(--bg)!important;color:#111!important}
+html[data-gaya=kalem] .tgw .kj-seg{background:#E9E9E6!important}
+html[data-gaya=kalem] .tgw .kj-seg button{color:#555!important}
+html[data-gaya=kalem] .tgw .kj-seg button.on{background:#fff!important;color:#111!important}
+html[data-gaya=kalem] .tgw .month{box-shadow:var(--sh)}
+html[data-gaya=kalem] .tgw h1,html[data-gaya=kalem] .tgw h2{color:#111!important}
+html[data-gaya=kalem] .card{border-radius:26px!important;box-shadow:var(--sh)!important}
+html[data-gaya=kalem] .lift{margin-top:-52px}
+html[data-gaya=kalem] nav{left:50%!important;right:auto!important;transform:translateX(-50%);width:min(92vw,420px);bottom:calc(14px + env(safe-area-inset-bottom))!important;background:#111!important;border:0!important;border-radius:999px!important;padding:8px 10px!important;box-shadow:0 14px 30px rgba(0,0,0,.25)!important;align-items:center!important}
+html[data-gaya=kalem] nav>button{color:#9A9A9F!important;min-width:52px!important}
+html[data-gaya=kalem] nav>button span,html[data-gaya=kalem] nav>button small{display:none}
+html[data-gaya=kalem] nav>button.on{color:#111!important}
+html[data-gaya=kalem] nav>button.on svg{stroke:#111!important;background:#fff!important;box-shadow:none!important}
+html[data-gaya=kalem] nav svg{width:26px!important;height:26px!important;padding:10px;box-sizing:content-box}
+html[data-gaya=kalem] .dial{bottom:calc(92px + env(safe-area-inset-bottom))!important}
+html[data-gaya=kalem] .dial-fab{background:#111!important;border-radius:50%!important;box-shadow:0 10px 24px rgba(0,0,0,.28)!important}
+html[data-gaya=kalem] .ph{background:var(--bg)!important}
+html[data-gaya=kalem] .btn,html[data-gaya=kalem] .b2,html[data-gaya=kalem] .mini-btn{border-radius:999px!important}
+html[data-gaya=kalem]{--maroon:#111;--mustard:#BDBDBA;--pink:#CFCFCC}
+html[data-gaya=kalem] .tgh{border:0!important}
+html[data-gaya=kalem] .tl-ic{filter:grayscale(1) contrast(.95)}
+html[data-gaya=kalem] .tl-cat,html[data-gaya=kalem] .chip,html[data-gaya=kalem] .tl-tempat{filter:none}
+html[data-gaya=kalem] .tl-row [class*=tag],html[data-gaya=kalem] .tl [style*="background"]:not(.tl-ic){filter:grayscale(1)}
+html[data-gaya=kalem] .lnk2,html[data-gaya=kalem] .hero .lnk2{color:#111!important;text-decoration:underline}
+html[data-gaya=kalem] b.out,html[data-gaya=kalem] span.out{color:#111!important}
+html[data-gaya=kalem] .tl-r b{color:#111!important}
+html[data-gaya=kalem] nav>button:not(.on),html[data-gaya=kalem] nav>button:not(.on) *{color:#A5A5AA!important;stroke:#A5A5AA}
+html[data-gaya=kalem] .dp{background:radial-gradient(ellipse at 22% 8%,rgba(255,255,255,.16),transparent 55%),radial-gradient(ellipse at 85% 95%,rgba(0,0,0,.5),transparent 55%),linear-gradient(170deg,#38383B 0%,#222224 50%,#141415 100%)!important;border:1.5px solid #0A0A0A!important;box-shadow:inset 0 2px 1px rgba(255,255,255,.2),inset 0 -10px 22px rgba(0,0,0,.45),0 16px 32px rgba(0,0,0,.35)!important}
+html[data-gaya=kalem] .dp:before{border-color:#EDEDED!important}
+html[data-gaya=kalem] .kn i{background:linear-gradient(180deg,rgba(255,255,255,.3) 0,rgba(255,255,255,0) 2.5px,rgba(0,0,0,.25) 3px,rgba(0,0,0,0) 14px),radial-gradient(ellipse 52px 17px at 50% 0,rgba(0,0,0,0) 96%,rgba(255,255,255,.3) 99%,rgba(255,255,255,0) 118%),linear-gradient(180deg,var(--k1),var(--k2))!important}
+html[data-gaya=kalem] .kn.k1{--k1:#2E2E30!important;--k2:#1C1C1E!important}
+html[data-gaya=kalem] .kn.k2{--k1:#323235!important;--k2:#1F1F21!important}
+html[data-gaya=kalem] .kn.k3{--k1:#2B2B2D!important;--k2:#18181A!important}
+html[data-gaya=kalem] .mtc.p0{background:linear-gradient(135deg,#FFFFFF,#E4E4E1)!important;color:#111!important}
+html[data-gaya=kalem] .mtc.p0 .fc small{color:#6E6E72!important}
+html[data-gaya=kalem] .mtc.p0 .fc .eye{background:rgba(0,0,0,.08)!important;color:#111!important}
+html[data-gaya=kalem] .mtc.p0:before{display:none}
+html[data-gaya=kalem] .mtc.p1{background:#BDBDBA!important;color:#111!important}
+html[data-gaya=kalem] .mtc.p2{background:linear-gradient(180deg,#505055,#404044)!important;color:#fff!important}
+html[data-gaya=kalem] .mtc.p1{background:linear-gradient(180deg,#E2E2E0,#C9C9C7)!important}
+html[data-gaya=kalem] .tgr-lg{flex:none;width:38px;height:38px;border-radius:12px;overflow:hidden;border:1px solid #E3E3E0;background:#fff;display:block}
+html[data-gaya=kalem] .tgr-lg img{width:100%;height:100%;object-fit:cover;display:block}
+html[data-gaya=kalem] .mtc .sl{color:#111!important;text-shadow:none!important}
+html[data-gaya=kalem] .mtc.p2 .sl{color:#fff!important}
+html[data-gaya=kalem] .gaj,html[data-gaya=kalem] .gaj b{color:#F2F2F0!important}
+html[data-gaya=kalem] .gaj small{color:#B5B5B8!important}
+html[data-gaya=kalem] .gaj-bar{background:#0C0C0D!important}
+html[data-gaya=kalem] .gaj-bar i{background:linear-gradient(180deg,#fff,#CFCFCF)!important}
+html[data-gaya=kalem] .hero .switch,html[data-gaya=kalem] .hero .h-btn,html[data-gaya=kalem] .hero .mnav button,html[data-gaya=kalem] .hero .kt-tambah{box-shadow:none!important;border:1px solid #E3E3E0!important}
+html[data-gaya=kalem] .hero .switch i{background:#A0A0A4!important}
+html[data-gaya=kalem] .hero .sapa{box-shadow:var(--sh)!important}
+html[data-gaya=kalem] nav>button.on{color:#fff!important}
+html[data-gaya=kalem] nav>button.on *{color:#fff!important}
+html[data-gaya=kalem] nav>button.on svg{stroke:#111!important}
+html[data-gaya=kalem] nav>button span,html[data-gaya=kalem] nav>button small{display:inline!important}
+html[data-gaya=kalem] .mtc.p0 .fc .sb{line-height:1.45;align-items:flex-end}
+html[data-gaya=kalem]{--acc:#111!important;--acc-t:#1111!important}
 </style>
 </head>
 <body>
@@ -1788,7 +1864,7 @@ function chrome(){
   var w = (S.view === 'berdua' || S.view === 'timeline') ? '#8C2F45' : warnaAkun();
   document.documentElement.style.setProperty('--acc', w);
   document.documentElement.style.setProperty('--acc-t', w + '2E');
-  var tm = document.querySelector('meta[name="theme-color"]'); if (tm && document.documentElement.getAttribute('data-tema') !== 'gelap') tm.setAttribute('content', w);
+  var tm = document.querySelector('meta[name="theme-color"]'); if (tm && document.documentElement.getAttribute('data-tema') !== 'gelap') tm.setAttribute('content', document.documentElement.getAttribute('data-gaya') === 'kalem' ? '#F5F5F3' : w);
   ['home','riwayat','tugas','berdua','atur'].forEach(function(v){ $('n-' + v).classList.toggle('on', S.view === v || (v === 'home' && S.view === 'anggaran') || (v === 'atur' && S.view === 'laporan') || (v === 'berdua' && S.view === 'timeline')); });
   $('dial').classList.toggle('hidden', S.view === 'chat' || S.view === 'berdua' || S.view === 'timeline' || S.view === 'tugas'); tutupDial();
   $('n-berdua').classList.toggle('dot', (S.momen || []).some(momenBaru));
@@ -2236,7 +2312,7 @@ function metrikList(a, total, tab, masuk, keluar){
   }
   var aman = sh > 0 ? Math.floor(bebas / sh / 500) * 500 : bebas;
   return [
-    {k:'saldo', lbl:'SALDO', v:total, sub:tab > 0 ? 'bebas pakai ' + uangK(bebas) + ' · tabungan ' + uangK(tab) : 'semua dompet ' + h(A[a].nama), warna:'#2E4F7A', warna2:'#1E375A'},
+    {k:'saldo', lbl:'SALDO', v:total, sub:tab > 0 ? (S.ui && S.ui.gaya === 'kalem' ? '<span>Bebas pakai: ' + uangK(bebas) + '<br>Tabungan: ' + uangK(tab) + '</span>' : 'bebas pakai ' + uangK(bebas) + ' · tabungan ' + uangK(tab)) : 'semua dompet ' + h(A[a].nama), warna:'#2E4F7A', warna2:'#1E375A'},
     {k:'masuk', lbl:'PEMASUKAN', v:masuk, sub:'bulan ini', warna:'#D9A84F', warna2:'#A77B30'},
     {k:'keluar', lbl:'PENGELUARAN', v:keluar, sub:'bulan ini', warna:'#B5483A', warna2:'#8A3228'},
     {k:'sisa', lbl:'SISA PERIODE INI', v:tbudgetSisa !== null ? tbudgetSisa : bebas, sub:tbudgetSisa !== null ? sh + ' hari lagi sampai gajian' : 'anggaran belum diatur', warna:'#4A7A5A', warna2:'#305A42'},
@@ -2537,7 +2613,8 @@ function kartuTagihan(a){
   return '<div class="card tgh"><div class="h2r"><h3>🧾 Tagihan dekat</h3><button class="lnk2" data-act="tagihan-kelola">Atur ›</button></div>' + xs.map(function(x){
     var lbl = x.sel < 0 ? '<span class="out">telat ' + (-x.sel) + ' hari</span>' : x.sel === 0 ? '<span class="out">hari ini</span>' : x.sel === 1 ? 'besok' : x.sel + ' hari lagi';
     var sb = SB[x.tg.sub];
-    return '<div class="tgr">' + (sb ? subIco(x.tg.sub, 38) : ico({icon:'receipt'}, 38)) + '<div class="mid"><b>' + h(x.tg.nama) + '</b><small>' + h(tglPendek(x.due)) + ' · ' + lbl + (Number(x.tg.nominal) ? ' · ±' + rp(x.tg.nominal) : '') + '</small></div>' +
+    var kbd = S.ui && S.ui.gaya === 'kalem' ? kartuTg(x.tg) : '';
+    return '<div class="tgr">' + (kbd ? '<span class="tgr-lg"><img src="tagihan/logo/' + kbd + '.jpg" alt=""></span>' : sb ? subIco(x.tg.sub, 38) : ico({icon:'receipt'}, 38)) + '<div class="mid"><b>' + h(x.tg.nama) + '</b><small>' + h(tglPendek(x.due)) + ' · ' + lbl + (Number(x.tg.nominal) ? ' · ±' + rp(x.tg.nominal) : '') + '</small></div>' +
       '<button class="mini-btn" data-act="tagihan-bayar" data-id="' + h(x.tg.id) + '" data-v="' + x.bulan + '">Sudah bayar</button></div>';
   }).join('') + '</div>';
 }
@@ -3043,16 +3120,18 @@ function grafikTren(a){
 }
 
 /* ---------- tampilan ---------- */
-var UI_DEF = {font:'normal', tema:'terang', rapat:'lega', sembunyi:false, kartu:null};
+var UI_DEF = {font:'normal', gaya:'klasik', tema:'terang', rapat:'lega', sembunyi:false, kartu:null};
 function muatUI(){ try { S.ui = Object.assign({}, UI_DEF, JSON.parse(localStorage.getItem('kk_ui') || '{}')); } catch(e){ S.ui = Object.assign({}, UI_DEF); } }
 function simpanUI(){ try { localStorage.setItem('kk_ui', JSON.stringify(S.ui)); } catch(e){} }
 function terapkanUI(){
   var z = {kecil:0.9, normal:1, besar:1.12, sbesar:1.25}[S.ui.font] || 1;
   document.body.style.zoom = z === 1 ? '' : String(z);
-  var gelap = S.ui.tema === 'gelap' || (S.ui.tema === 'otomatis' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
+  var kalem = S.ui.gaya === 'kalem';
+  var gelap = !kalem && (S.ui.tema === 'gelap' || (S.ui.tema === 'otomatis' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches));
   document.documentElement.setAttribute('data-tema', gelap ? 'gelap' : 'terang');
+  if (kalem) document.documentElement.setAttribute('data-gaya', 'kalem'); else document.documentElement.removeAttribute('data-gaya');
   document.documentElement.setAttribute('data-rapat', S.ui.rapat);
-  var m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute('content', gelap ? '#1E1A22' : '#D9573B');
+  var m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute('content', gelap ? '#1E1A22' : (kalem ? '#F5F5F3' : '#D9573B'));
 }
 function seg3(act, cur, opts){ return '<div class="seg">' + opts.map(function(o){ return '<button data-act="' + act + '" data-v="' + o[0] + '" class="' + (cur === o[0] ? 'on' : '') + '">' + o[1] + '</button>'; }).join('') + '</div>'; }
 function bukaTampilan(){
@@ -3060,7 +3139,8 @@ function bukaTampilan(){
   var html = head('Tampilan', 'Tersimpan di HP ini saja');
   html += '<label class="label">Ukuran teks</label>' + seg3('ui-font', u.font, [['kecil','A−'],['normal','Normal'],['besar','A+'],['sbesar','A++']]);
   html += '<div class="card" style="margin-top:10px"><b>Contoh tulisan</b><div class="hint">Makan siang · Bank Jago · Rp25.000</div></div>';
-  html += '<label class="label">Tema</label>' + seg3('ui-tema', u.tema, [['terang','☀️ Terang'],['gelap','🌙 Gelap'],['otomatis','Otomatis']]);
+  html += '<label class="label">Gaya</label>' + seg3('ui-gaya', u.gaya, [['klasik','Klasik'],['kalem','Kalem (hitam putih)']]);
+  if (u.gaya !== 'kalem') html += '<label class="label">Tema</label>' + seg3('ui-tema', u.tema, [['terang','☀️ Terang'],['gelap','🌙 Gelap'],['otomatis','Otomatis']]);
   html += '<label class="label">Kerapatan</label>' + seg3('ui-rapat', u.rapat, [['lega','Lega'],['ringkas','Ringkas']]);
   html += '<label class="label">Privasi</label><button class="tg-row" data-act="ui-sembunyi"><span><b>Sembunyikan saldo saat dibuka</b><small>Angka saldo tampil sebagai ••••</small></span><span class="sw2 ' + (u.sembunyi ? 'on' : '') + '"><i></i></span></button>';
   html += '<label class="label">Isi beranda</label><div class="card" style="padding:4px 12px">' + kartu.map(function(x, i){
@@ -4470,6 +4550,7 @@ document.addEventListener('click', function(e){
     case 'tampil-mode': { S.ui.tampil = S.ui.tampil || {}; var cur = S.ui.tampil[id] || (id === 'ang' ? 'daftar' : 'kotak'); S.ui.tampil[id] = cur === 'daftar' ? 'kotak' : 'daftar'; simpanUI(); render(); break; }
     case 'ang-detail': bukaAngDetail(id); break;
     case 'ui-font': S.ui.font = v; simpanUI(); terapkanUI(); bukaTampilan(); break;
+    case 'ui-gaya': S.ui.gaya = v; simpanUI(); terapkanUI(); chrome(); bukaTampilan(); render(); break;
     case 'ui-tema': S.ui.tema = v; simpanUI(); terapkanUI(); bukaTampilan(); break;
     case 'ui-rapat': S.ui.rapat = v; simpanUI(); terapkanUI(); bukaTampilan(); render(); break;
     case 'ui-sembunyi': S.ui.sembunyi = !S.ui.sembunyi; simpanUI(); if (S.ui.sembunyi) { S.hide = true; store('kk_hide', '1'); } bukaTampilan(); render(); break;
