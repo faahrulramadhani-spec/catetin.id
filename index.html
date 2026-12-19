@@ -1682,7 +1682,16 @@ function parse(text, akunId){
   var cariSub = function(tipe){
     var best = null;
     kantongAkun(akunId, tipe).forEach(function(k){
-      (k.sub || []).forEach(function(s){ var c = cocok(t, [s.nama].concat(s.kata || [])); if (c && (!best || c.len > best.len)) best = {s:s, k:k, len:c.len}; });
+      (k.sub || []).forEach(function(s){
+        /* kata umum (belanja/beli/bayar) kalah dari kata spesifik; kata hewan menang atas kata umum seperti vitamin */
+        [s.nama].concat(s.kata || []).forEach(function(kw){
+          var c = cocok(t, [kw]); if (!c) return;
+          var w = norm(kw).trim(), skor = c.len;
+          if (/^(belanja|beli|bayar|bayarin|jajan|isi)$/.test(w)) skor = 0.5;
+          else if (/(^| )(kucing|anjing|hewan|kitten|puppy)( |$)/.test(w)) skor = c.len + 30;
+          if (!best || skor > best.len) best = {s:s, k:k, len:skor};
+        });
+      });
     });
     return best;
   };
