@@ -3757,6 +3757,7 @@ function bukaDetail(id){
   rows.push(['Dicatat oleh', A[t.oleh] ? A[t.oleh].nama : t.oleh]);
   bukaSheet(head('Detail transaksi') + '<div style="display:flex;gap:12px;align-items:center;margin:6px 0 4px">' + txIco(t, 54) + '<div><b style="font-size:17px">' + h(txJudul(t)) + '</b><div style="font-size:24px;font-weight:800" class="num">' + rp(t.jumlah) + '</div></div></div>' +
     rows.map(function(r){ return '<div class="kv"><span>' + h(r[0]) + '</span><span>' + h(r[1]) + '</span></div>'; }).join('') +
+    '<button class="btn" data-act="ubah-tx" data-id="' + h(t.id) + '" style="margin-top:14px">✏️ Ubah catatan</button>' +
     '<button class="btn danger" data-act="hapus-tx" data-id="' + h(t.id) + '">Hapus catatan</button>');
 }
 function lepasLunas(txId){
@@ -3770,6 +3771,52 @@ function hapusTxKlik(btn){
   var id = btn.getAttribute('data-id'); btn.disabled = true; btn.textContent = 'Menghapus…';
   call('hapusTx', id).then(function(){ S.tx = S.tx.filter(function(t){ return t.id !== id; }); lepasLunas(id); tutup(); render(); toast('Catatan dihapus'); })
     .catch(function(e){ btn.disabled = false; toast(msg(e)); });
+}
+/* ---------- UBAH CATATAN ---------- */
+function gantiRefTx(lama, baru){
+  var ubah = false;
+  (S.cfg.cicilan || []).forEach(function(c){ if (c.tx === lama) { c.tx = baru; ubah = true; } });
+  (S.cfg.tagihan || []).forEach(function(tg){ Object.keys(tg.bayarTx || {}).forEach(function(m){ if (tg.bayarTx[m] === lama) { tg.bayarTx[m] = baru; ubah = true; } }); });
+  if (ubah) simpanCfg(true);
+}
+function editTx(id){
+  var t = S.tx.filter(function(x){ return x.id === id; })[0]; if (!t) return;
+  var trf = t.jenis === 'Transfer';
+  var dompetOpts = S.cfg.dompet.map(function(d){ return [d.id, d.nama + ' (' + ((A[d.akun] || {}).nama || '') + ')']; });
+  var subOpts = [];
+  if (!trf) kantongAkun(t.akun, t.jenis === 'Pemasukan' ? 'masuk' : 'keluar').forEach(function(k){ (k.sub || []).forEach(function(sb){ subOpts.push([sb.id, k.nama + ' › ' + sb.nama]); }); });
+  if (!trf && t.sub && SB[t.sub] && !subOpts.some(function(o){ return o[0] === t.sub; })) subOpts.unshift([t.sub, SB[t.sub].k.nama + ' › ' + SB[t.sub].s.nama]);
+  var tokoOpts = [['', '(tanpa toko)']].concat(S.cfg.toko.map(function(o){ return [o.id, o.nama]; }));
+  var fields = [{k:'jumlah', label:'Nominal', type:'money'}, {k:'tanggal', label:'Tanggal', type:'date'}];
+  if (!trf) fields.push({k:'sub', label:'Kategori', type:'select', opts:subOpts});
+  fields.push({k:'dompet', label:trf ? 'Dari dompet' : 'Dompet / cara bayar', type:'select', opts:dompetOpts});
+  if (trf) fields.push({k:'tujuan', label:'Ke dompet', type:'select', opts:dompetOpts});
+  if (!trf) fields.push({k:'toko', label:'Toko / tempat', type:'select', opts:tokoOpts});
+  fields.push({k:'catatan', label:'Catatan', max:300});
+  bukaForm({title:'Ubah catatan', data:{jumlah:t.jumlah, tanggal:t.tanggal, sub:t.sub, dompet:t.dompet, tujuan:t.tujuan, toko:(t.toko && TK[t.toko]) ? t.toko : '', catatan:t.catatan || ''},
+    fields:fields,
+    onSave:function(d){
+      if (S.editBusy) return;
+      if (!(Number(d.jumlah) > 0)) return toast('Nominal wajib diisi');
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(d.tanggal || '')) return toast('Tanggal tidak valid');
+      if (!d.dompet) return toast('Dompet wajib dipilih');
+      if (trf && (!d.tujuan || d.tujuan === d.dompet)) return toast('Dompet tujuan harus beda dari dompet asal');
+      var baru = Object.assign({}, t, {jumlah:Number(d.jumlah), tanggal:d.tanggal, dompet:d.dompet, catatan:d.catatan});
+      if (trf) baru.tujuan = d.tujuan;
+      else { baru.sub = d.sub || ''; baru.kantong = (SB[baru.sub] ? SB[baru.sub].k.id : t.kantong); baru.toko = d.toko; }
+      if (trf && D[d.dompet]) baru.akun = D[d.dompet].akun;
+      delete baru.id; delete baru.dibuat;
+      S.editBusy = true; toast('Menyimpan…');
+      /* simpan yang baru dulu, baru hapus yang lama, supaya data tidak pernah hilang */
+      simpanTx(baru).then(function(nb){
+        return call('hapusTx', id).then(function(){
+          S.tx = S.tx.filter(function(x){ return x.id !== id; }); gantiRefTx(id, nb.id);
+          S.editBusy = false; tutup(); render(); toast('Catatan diubah ✓');
+        }, function(){
+          S.editBusy = false; tutup(); render(); toast('Perubahan tersimpan, tapi catatan lama belum terhapus. Hapus manual ya.');
+        });
+      }).catch(function(e){ S.editBusy = false; toast('Gagal menyimpan: ' + msg(e)); });
+    }});
 }
 function bukaKantongDetail(kid){
   var k = K[kid], m = S.month, jenis = k.tipe === 'masuk' ? 'Pemasukan' : 'Pengeluaran';
@@ -4619,6 +4666,7 @@ document.addEventListener('click', function(e){
     case 'tutup': tutup(); break;
     case 'detail': bukaDetail(id); break;
     case 'hapus-tx': hapusTxKlik(el); break;
+    case 'ubah-tx': editTx(id); break;
     case 'kantong-detail': bukaKantongDetail(id); break;
     case 'dompet-detail': S.dp = null; bukaDompetDetail(id); break;
     case 'kt-pilih': ktPilih(id); break;
