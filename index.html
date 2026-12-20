@@ -1812,6 +1812,13 @@ function hasilTagihanPL(hasil, d, idx){
   var m0 = ym(today()), cat = '';
   if (!bulan) { bulan = m0; cat = 'Bulan tagihan tidak terbaca, kuanggap bulan ini.'; }
   else if (Math.abs(bedaBulan(m0, bulan)) > 1) cat = 'Bulan di screenshot (' + namaBulan(bulan) + ') beda jauh dari bulan ini. Cek dulu ya.';
+  var lama = (S.cfg.plRinci || {})[d.id], tambahBaru = item.length, gab = 0;
+  if (lama && lama.bulan === bulan) {
+    var ada = {}; item.forEach(function(x){ ada[norm(x.nama) + '|' + x.nominal + '|' + x.ke] = 1; });
+    var sisa = (lama.item || []).filter(function(x){ return !ada[norm(x.nama) + '|' + x.nominal + '|' + (x.ke || 0)]; }).map(function(x){ return {nama:x.nama, nominal:x.nominal, ke:x.ke || 0, dari:x.dari || 0}; });
+    gab = sisa.length; item = sisa.concat(item);
+    if (gab) cat = (cat ? cat + ' ' : '') + 'Digabung dengan ' + gab + ' barang yang sudah tersimpan untuk bulan ini, jadi screenshot kedua tidak menimpa yang pertama.';
+  }
   var tg = (S.cfg.tagihan || []).filter(function(x){ return x.kredit === d.id; })[0];
   S.plTmp = {did:d.id, bulan:bulan, item:item, diambil:today(), idx:idx, cat:cat, nmd:d.nama, tgl:tg ? tg.tgl : 30};
   plRender();
