@@ -1010,6 +1010,7 @@ html[data-gaya=kalem] nav>button.on svg{stroke:#111!important}
 html[data-gaya=kalem] nav>button span,html[data-gaya=kalem] nav>button small{display:inline!important}
 html[data-gaya=kalem] .mtc.p0 .fc .sb{line-height:1.45;align-items:flex-end}
 html[data-gaya=kalem]{--acc:#111!important;--acc-t:#1111!important}
+.pl-row{width:100%;background:none;border:0;padding:5px 0;font:inherit;color:inherit;text-align:left;cursor:pointer;gap:8px}.pl-row i{font-style:normal;font-size:15px}.pl-row.off{opacity:.45}.pl-row.off span{text-decoration:line-through}.pl-x{border:0;background:var(--soft);border-radius:8px;font-size:11px;padding:4px 8px;margin-left:8px;color:var(--muted);cursor:pointer;white-space:nowrap}.pl-x.armed{background:#FBE0DC;color:#B3261E;font-weight:700}
 </style>
 </head>
 <body>
@@ -1756,9 +1757,9 @@ function bedaBulan(a, b){ return (+b.slice(0,4) - +a.slice(0,4)) * 12 + (+b.slic
 function rinciBulan(did, m){
   var r = (S.cfg.plRinci || {})[did]; if (!r || !r.bulan || m < r.bulan) return null;
   var k = bedaBulan(r.bulan, m), item = [];
-  (r.item || []).forEach(function(x){
-    if (!x.dari) { if (k === 0) item.push(x); return; }
-    var ke = x.ke + k; if (ke <= x.dari) item.push({nama:x.nama, nominal:x.nominal, ke:ke, dari:x.dari});
+  (r.item || []).forEach(function(x, i){
+    if (!x.dari) { if (k === 0) item.push({nama:x.nama, nominal:x.nominal, ke:0, dari:0, i:i}); return; }
+    var ke = x.ke + k; if (ke <= x.dari) item.push({nama:x.nama, nominal:x.nominal, ke:ke, dari:x.dari, i:i});
   });
   return {item:item, total:item.reduce(function(a, x){ return a + x.nominal; }, 0), dasar:r};
 }
@@ -1769,12 +1770,12 @@ function tambahanPL(did, m, r){
   S.tx.forEach(function(t){ if (t.jenis === 'Pengeluaran' && t.dompet === did && !cc[t.id] && t.tanggal > r.diambil && ym(t.tanggal) === pm) tot += t.jumlah; });
   return tot;
 }
-function rinciHtml(did, m){
+function rinciHtml(did, m, tgId){
   var rc = rinciBulan(did, m); if (!rc) return '';
   var tb = tambahanPL(did, m, rc.dasar);
   return '<div class="card" style="margin-top:12px"><div class="h2r"><h3>Rincian tagihan</h3><b class="num">' + rp(rc.total + tb) + '</b></div>' +
     (rc.item.length ? rc.item.map(function(x){
-      return '<div class="kv"><span style="flex:1;min-width:0;color:var(--ink)">' + h(x.nama) + '<br><small style="color:var(--muted)">' + (x.dari ? 'cicilan ' + x.ke + '/' + x.dari + (x.ke === x.dari ? ' · terakhir' : '') : 'sekali bayar') + '</small></span><b class="num" style="white-space:nowrap;margin-left:10px">' + rp(x.nominal) + '</b></div>';
+      return '<div class="kv"><span style="flex:1;min-width:0;color:var(--ink)">' + h(x.nama) + '<br><small style="color:var(--muted)">' + (x.dari ? 'cicilan ' + x.ke + '/' + x.dari + (x.ke === x.dari ? ' · terakhir' : '') : 'sekali bayar') + '</small></span><b class="num" style="white-space:nowrap;margin-left:10px">' + rp(x.nominal) + '</b><button type="button" class="pl-x" data-act="pl-hapus-item" data-did="' + h(did) + '" data-i="' + x.i + '" data-id="' + h(tgId || '') + '">Keluarkan</button></div>';
     }).join('') : '<div class="empty">Tidak ada cicilan di bulan ini.</div>') +
     (tb ? '<div class="kv"><span style="color:var(--ink)">Belanja baru dicatat di aplikasi</span><b class="num">' + rp(tb) + '</b></div>' : '') +
     '<div class="hint" style="margin-top:8px">Dari screenshot ' + h(tglPendek(rc.dasar.diambil)) + '. Bulan berikutnya dihitung otomatis dari nomor cicilan.</div>' +
@@ -1811,30 +1812,48 @@ function hasilTagihanPL(hasil, d, idx){
   var m0 = ym(today()), cat = '';
   if (!bulan) { bulan = m0; cat = 'Bulan tagihan tidak terbaca, kuanggap bulan ini.'; }
   else if (Math.abs(bedaBulan(m0, bulan)) > 1) cat = 'Bulan di screenshot (' + namaBulan(bulan) + ') beda jauh dari bulan ini. Cek dulu ya.';
-  var total = item.reduce(function(a, x){ return a + x.nominal; }, 0);
   var tg = (S.cfg.tagihan || []).filter(function(x){ return x.kredit === d.id; })[0];
-  S.plTmp = {did:d.id, bulan:bulan, item:item, diambil:today(), idx:idx};
-  var baris = item.slice(0, 14).map(function(x){ return '<div class="nota-it"><span>' + h(x.nama.length > 34 ? x.nama.slice(0, 33) + '…' : x.nama) + (x.dari ? ' <small>' + x.ke + '/' + x.dari + '</small>' : '') + '</span><span>' + rp(x.nominal) + '</span></div>'; }).join('') + (item.length > 14 ? '<div class="hint">+' + (item.length - 14) + ' item lainnya</div>' : '');
-  S.plTmp.html = '💳 <b>Tagihan ' + h(namaBulan(bulan)) + '</b> · ' + h(d.nama) + '<div style="margin-top:6px">' + baris + '</div><div class="nota-it" style="font-weight:800;margin-top:4px"><span>Total (' + item.length + ' item)</span><span>' + rp(total) + '</span></div>' +
-    (cat ? '<div class="nota-w">' + h(cat) + '</div>' : '') +
-    '<div class="hint">Jatuh tempo ' + (tg ? 'tanggal ' + h(String(tg.tgl)) + ' tiap bulan' : 'tanggal 30 tiap bulan') + '. Angka 1/3 kuanggap cicilan ke-1 dari 3 yang ditagih bulan ini.</div>';
-  S.chat[idx] = {from:'bot', html:S.plTmp.html + '<div class="chips"><button class="chip" data-act="pl-simpan">✅ Simpan ke tagihan</button><button class="chip plain" data-act="pl-batal">Batal</button></div>'}; renderChat();
+  S.plTmp = {did:d.id, bulan:bulan, item:item, diambil:today(), idx:idx, cat:cat, nmd:d.nama, tgl:tg ? tg.tgl : 30};
+  plRender();
+}
+function plRender(final){
+  var o = S.plTmp; if (!o) return;
+  var aktif = o.item.filter(function(x){ return !x.off; }), total = aktif.reduce(function(a, x){ return a + x.nominal; }, 0);
+  var baris = o.item.map(function(x, i){
+    var isi = '<i>' + (x.off ? '☐' : '☑') + '</i><span style="flex:1;min-width:0">' + h(x.nama.length > 32 ? x.nama.slice(0, 31) + '…' : x.nama) + (x.dari ? ' <small>' + x.ke + '/' + x.dari + '</small>' : '') + '</span><span>' + rp(x.nominal) + '</span>';
+    return final ? (x.off ? '' : '<div class="nota-it"><span>' + h(x.nama.length > 34 ? x.nama.slice(0, 33) + '…' : x.nama) + (x.dari ? ' <small>' + x.ke + '/' + x.dari + '</small>' : '') + '</span><span>' + rp(x.nominal) + '</span></div>')
+      : '<button type="button" class="nota-it pl-row' + (x.off ? ' off' : '') + '" data-act="pl-toggle" data-v="' + i + '">' + isi + '</button>';
+  }).join('');
+  o.html = '💳 <b>Tagihan ' + h(namaBulan(o.bulan)) + '</b> · ' + h(o.nmd) + '<div style="margin-top:6px">' + baris + '</div><div class="nota-it" style="font-weight:800;margin-top:4px"><span>Total (' + aktif.length + ' item)</span><span>' + rp(total) + '</span></div>' +
+    (o.cat ? '<div class="nota-w">' + h(o.cat) + '</div>' : '') +
+    (final ? '' : '<div class="hint">Ketuk barang untuk mengeluarkannya dari tagihan (misalnya punya orang lain). </div>') +
+    '<div class="hint">Jatuh tempo tanggal ' + h(String(o.tgl)) + ' tiap bulan. Angka 1/3 kuanggap cicilan ke-1 dari 3 yang ditagih bulan ini.</div>';
+  S.chat[o.idx] = {from:'bot', html:o.html + (final ? '' : '<div class="chips"><button class="chip" data-act="pl-simpan">✅ Simpan ke tagihan</button><button class="chip plain" data-act="pl-batal">Batal</button></div>')};
+  renderChat();
 }
 function plSimpan(){
   var o = S.plTmp; if (!o || !D[o.did]) return;
-  var d = D[o.did];
-  (S.cfg.plRinci = S.cfg.plRinci || {})[o.did] = {bulan:o.bulan, item:o.item, diambil:o.diambil};
+  var d = D[o.did], item = o.item.filter(function(x){ return !x.off; }).map(function(x){ return {nama:x.nama, nominal:x.nominal, ke:x.ke, dari:x.dari}; });
+  if (!item.length) return toast('Semua barang dikeluarkan. Sisakan minimal satu atau ketuk Batal.');
+  (S.cfg.plRinci = S.cfg.plRinci || {})[o.did] = {bulan:o.bulan, item:item, diambil:o.diambil};
   var tg = (S.cfg.tagihan || []).filter(function(x){ return x.kredit === o.did; })[0], baru = !tg;
   if (!tg) { tg = {id:uid('tg'), akun:d.akun, nama:d.nama, tgl:30, kredit:o.did, nominal:0, sub:'', dompet:'', lunas:{}, dibuat:geserTgl(today(), -20)}; (S.cfg.tagihan = S.cfg.tagihan || []).push(tg); }
-  S.chat[o.idx] = {from:'bot', html:o.html}; S.plTmp = null;
+  plRender(true); S.plTmp = null;
   simpanCfg(true);
   var total = rinciBulan(o.did, o.bulan).total;
-  bot('✅ Tersimpan. Tagihan <b>' + h(d.nama) + '</b> ' + h(namaBulan(o.bulan)) + ' <b>' + rp(total) + '</b>, jatuh tempo tanggal ' + h(String(tg.tgl)) + (baru ? ' (kubuatkan tagihan barunya)' : '') + '.<div class="hint">Ketuk tagihannya di <b>Kerjain → Tagihan</b> untuk lihat rincian per barang. Bulan depan otomatis berkurang sesuai nomor cicilan.</div>');
+  bot('✅ Tersimpan. Tagihan <b>' + h(d.nama) + '</b> ' + h(namaBulan(o.bulan)) + ' <b>' + rp(total) + '</b>, jatuh tempo tanggal ' + h(String(tg.tgl)) + (baru ? ' (kubuatkan tagihan barunya)' : '') + '.<div class="hint">Ketuk tagihannya di <b>Kerjain → Tagihan</b> untuk lihat rincian per barang. Kalau ada barang yang ingin dikeluarkan, bisa dari sana juga.</div>');
   render();
 }
 function plBatal(){
   var o = S.plTmp; if (!o) return;
-  S.chat[o.idx] = {from:'bot', html:o.html}; S.plTmp = null; bot('Oke, tidak disimpan.');
+  S.chat[o.idx] = {from:'bot', html:'<span class="hint">Screenshot tagihan tidak disimpan.</span>'}; S.plTmp = null; renderChat();
+}
+function plToggle(i){ var o = S.plTmp; if (!o || !o.item[i]) return; o.item[i].off = !o.item[i].off; plRender(); }
+function plHapusItem(btn){
+  var did = btn.getAttribute('data-did'), i = Number(btn.getAttribute('data-i')), tgId = btn.getAttribute('data-id');
+  if (!btn.classList.contains('armed')) { btn.classList.add('armed'); btn.textContent = 'Keluarkan?'; return; }
+  var r = (S.cfg.plRinci || {})[did]; if (!r || !r.item[i]) return;
+  r.item.splice(i, 1); simpanCfg(true); bukaTagihanDetail(tgId); render(); toast('Barang dikeluarkan dari tagihan');
 }
 function buatCicilan(t, tenor){
   if (!t || !tenor || !D[t.dompet] || D[t.dompet].jenis !== 'kredit') return '';
@@ -2801,7 +2820,7 @@ function bukaTagihanDetail(id){
       '<span>' + (x.lunas ? '✓ Lunas ' + tglPendek(x.lunas) : 'Jatuh tempo ' + tglPendek(x.due)) + '</span></div>' +
     (x.lunas ? '' : '<button class="btn" data-act="tagihan-bayar" data-id="' + h(id) + '" data-v="' + m + '">Bayar sekarang</button>') +
     '<button class="btn ghost" data-act="tagihan-edit" data-id="' + h(id) + '">Ubah tagihan</button>' +
-    (tg.kredit && D[tg.kredit] ? rinciHtml(tg.kredit, m) : '') + '<div class="card" style="margin-top:12px"><div style="font-weight:800;margin-bottom:6px">Riwayat bayar</div>' + (riw.length ? riw.map(function(mm){ return '<div class="em-log"><span class="em-g in">✓</span><span class="em-m">' + h(namaBulan(mm)) + '</span><b>' + tglPendek(tg.lunas[mm]) + '</b></div>'; }).join('') : '<div class="empty" style="padding:8px 0">Belum ada.</div>') + '</div>';
+    (tg.kredit && D[tg.kredit] ? rinciHtml(tg.kredit, m, tg.id) : '') + '<div class="card" style="margin-top:12px"><div style="font-weight:800;margin-bottom:6px">Riwayat bayar</div>' + (riw.length ? riw.map(function(mm){ return '<div class="em-log"><span class="em-g in">✓</span><span class="em-m">' + h(namaBulan(mm)) + '</span><b>' + tglPendek(tg.lunas[mm]) + '</b></div>'; }).join('') : '<div class="empty" style="padding:8px 0">Belum ada.</div>') + '</div>';
   bukaSheet(html);
 }
 function kelolaTagihan(){
@@ -4769,6 +4788,8 @@ document.addEventListener('click', function(e){
     case 'nota-pecah': pecahNota(); break;
     case 'pl-simpan': plSimpan(); break;
     case 'pl-batal': plBatal(); break;
+    case 'pl-toggle': plToggle(Number(v)); break;
+    case 'pl-hapus-item': plHapusItem(el); break;
     case 'pl-kirim': tutup(); pilihTagihanPL(); break;
     case 'dial-go': tutupDial(); if (v === 'nota') { pilihNota(); } else if (v === 'plsat') { pilihTagihanPL(); } else if (v === 'chat') { S.view = 'chat'; render(); setTimeout(function(){ if ($('chat-in')) $('chat-in').focus(); }, 60); } else bukaTambah({jenis:v}); break;
     case 'transfer': bukaTambah({jenis:'Transfer'}); break;
