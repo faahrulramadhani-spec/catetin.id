@@ -1063,7 +1063,7 @@ html[data-gaya=kalem]{--acc:#111!important;--acc-t:#1111!important}
   <nav>
     <button data-act="nav" data-v="home" id="n-home"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/></svg>Ringkasin</button>
     <button data-act="nav" data-v="riwayat" id="n-riwayat"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg>Catetan</button>
-    <button data-act="nav" data-v="tugas" id="n-tugas"><svg viewBox="0 0 24 24"><rect x="4" y="3.5" width="16" height="17" rx="3"/><path d="M8 9l1.6 1.6L12.5 7.7M8 15l1.6 1.6 2.9-2.9M14.5 9.5H17M14.5 15.5H17"/></svg>Kerjain</button>
+    <button data-act="nav" data-v="tugas" id="n-tugas"><svg viewBox="0 0 24 24"><rect x="4" y="3.5" width="16" height="17" rx="3"/><path d="M8 9l1.6 1.6L12.5 7.7M8 15l1.6 1.6 2.9-2.9M14.5 9.5H17M14.5 15.5H17"/></svg>Tagihan</button>
     <button data-act="nav" data-v="berdua" id="n-berdua"><svg viewBox="0 0 24 24"><path d="M12 20s-8-4.6-8-10.5A4.5 4.5 0 0 1 12 6.6a4.5 4.5 0 0 1 8 2.9C20 15.4 12 20 12 20z"/></svg>Barengin</button>
     <button data-act="nav" data-v="atur" id="n-atur"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>Aturin</button>
   </nav>
@@ -2816,7 +2816,7 @@ function viewTagihan(){
   }).join('') + '</div><button class="tgw-add" data-act="tagihan-baru">+ Tambah tagihan</button></div>';
   return html;
 }
-function segKerjain(){ var t = S.kjTab || 'tugas'; return '<div class="kj-seg"><button data-act="kj-tab" data-v="tugas" class="' + (t === 'tugas' ? 'on' : '') + '">Tugas</button><button data-act="kj-tab" data-v="tagihan" class="' + (t === 'tagihan' ? 'on' : '') + '">Tagihan</button></div>'; }
+function segKerjain(){ return ''; }
 function bukaTagihanDetail(id){
   var tg = (S.cfg.tagihan || []).filter(function(y){ return y.id === id; })[0]; if (!tg) return;
   var m = S.month, x = daftarTagihanBulan(m).filter(function(y){ return y.tg.id === id; })[0] || {due:jatuhTempo(tg, m), sel:0};
@@ -2980,7 +2980,7 @@ function rowTugas(o, tampilTgl){
     '<button class="tdm" data-act="tg-edit" data-id="' + h(o.id) + '"><b>' + h(o.judul) + '</b>' + (tags.length ? '<span class="tags">' + tags.join('') + '</span>' : '') + (o.catatan ? '<small>' + h(o.catatan) + '</small>' : '') + '</button></div>';
 }
 function viewTugas(){
-  if (S.kjTab === 'tagihan') return viewTagihan();
+  return viewTagihan();
   var t0 = today(), bs = geserTgl(t0, 1), semua = tugasSaya(), tab = S.tgTab || 'hari';
   var urut = function(a, b){ return nPrio(a.prioritas) - nPrio(b.prioritas) || (a.tanggal < b.tanggal ? -1 : a.tanggal > b.tanggal ? 1 : 0) || (a.dibuat || 0) - (b.dibuat || 0); };
   var g = {
