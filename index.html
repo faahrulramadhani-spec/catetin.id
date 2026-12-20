@@ -1011,6 +1011,7 @@ html[data-gaya=kalem] nav>button span,html[data-gaya=kalem] nav>button small{dis
 html[data-gaya=kalem] .mtc.p0 .fc .sb{line-height:1.45;align-items:flex-end}
 html[data-gaya=kalem]{--acc:#111!important;--acc-t:#1111!important}
 .pl-row{width:100%;background:none;border:0;padding:5px 0;font:inherit;color:inherit;text-align:left;cursor:pointer;gap:8px}.pl-row i{font-style:normal;font-size:15px}.pl-row.off{opacity:.45}.pl-row.off span{text-decoration:line-through}.pl-x{border:0;background:var(--soft);border-radius:8px;font-size:11px;padding:4px 8px;margin-left:8px;color:var(--muted);cursor:pointer;white-space:nowrap}.pl-x.armed{background:#FBE0DC;color:#B3261E;font-weight:700}
+html[data-gaya=kalem] .ic.ic-sv{background:var(--soft)!important;color:var(--ink)!important}html[data-gaya=kalem] .bubble{color:var(--ink)!important}html[data-gaya=kalem] .ag-ring{background:conic-gradient(var(--w) calc(var(--p)*1%),var(--line) 0)}
 </style>
 </head>
 <body>
@@ -1334,7 +1335,7 @@ function ico(o, size){
   var st = 'width:' + size + 'px;height:' + size + 'px;border-radius:' + Math.round(size * .3) + 'px;';
   if (o.ikon && S.ikon[o.ikon]) return '<span class="ic" style="' + st + '"><img src="' + h(S.ikon[o.ikon]) + '" alt=""></span>';
   var w = o.warna || '#A8977F';
-  if (o.icon && ICONS[o.icon]) return '<span class="ic" style="' + st + 'background:' + h(w) + ';color:' + fg(w) + '">' + svgIc(o.icon, Math.round(size * .52)) + '</span>';
+  if (o.icon && ICONS[o.icon]) return '<span class="ic ic-sv" style="' + st + 'background:' + h(w) + ';color:' + fg(w) + '">' + svgIc(o.icon, Math.round(size * .52)) + '</span>';
   if (o.emoji) return '<span class="ic" style="' + st + 'background:' + tint(w, '2E') + ';font-size:' + Math.round(size * .5) + 'px">' + h(o.emoji) + '</span>';
   var ini = String(o.inisial || o.nama || '?').slice(0, 3);
   return '<span class="ic ini" style="' + st + 'background:' + h(w) + ';color:' + fg(w) + ';font-size:' + Math.round(size * (ini.length > 2 ? .28 : .34)) + 'px">' + h(ini) + '</span>';
