@@ -1,6 +1,6 @@
 /* catetin.id — service worker: simpan tampilan aplikasi supaya cepat & bisa dibuka tanpa sinyal */
-const VERSI = 'catetin-v67';
-const SHELL = ['./', './index.html', './config.js', './manifest.json', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
+const VERSI = 'catetin-v68';
+const SHELL = ['./', './index.html', './config.js', './manifest.json', './icon-192.png', './icon-512.png', './apple-touch-icon.png', './tema/kulit.webp', './tema/logam.webp', './tema/kertas.webp', './tema/gilos.svg'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSI).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
