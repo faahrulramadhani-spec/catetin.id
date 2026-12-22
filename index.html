@@ -1100,6 +1100,11 @@ html[data-gaya=kalem]:not([data-tema=gelap]) .tgw-add{color:#111;border-color:rg
 .lp-btn{display:flex;align-items:center;gap:12px;width:100%;text-align:left}.lp-btn .mid{flex:1;min-width:0}.lp-btn .mid b{display:block;font-size:15px}.lp-btn .mid small{color:var(--muted);font-size:12.5px}
 .lp-kt{flex:none;position:relative;width:36px;height:46px;border-radius:5px;background:linear-gradient(180deg,#fff,#F1F0EE);box-shadow:0 0 0 .5px rgba(0,0,0,.2),0 2px 5px rgba(0,0,0,.18);padding:8px 6px;display:block}.lp-kt i{display:block;height:2.5px;border-radius:2px;background:#C9C8C5;margin-bottom:3.5px}.lp-kt i:nth-child(2){width:70%}.lp-kt i:nth-child(3){width:85%}.lp-kt b{position:absolute;left:0;right:0;bottom:4px;text-align:center;font-size:9px;font-weight:800;color:#C8372D;letter-spacing:.3px}
 .lp-r{display:flex;justify-content:space-between;padding:5px 0;font-size:14.5px}.lp-r span{color:var(--muted)}
+.d7 button{text-align:center;font-size:10.5px;color:var(--muted);white-space:nowrap;padding:0;display:block;width:100%}
+.d7 i.isi{color:var(--muted);font-weight:700;font-size:14px}.d7 button:active i{transform:scale(.93)}
+.tip.lupa{padding:11px 12px}.lupa-b{display:flex;flex-wrap:wrap;gap:8px;margin-top:9px}.lupa-b .mini-btn{padding:9px 14px}.lupa-b .mini-btn.t{background:var(--card);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
+html[data-gaya=kalem]:not([data-tema=gelap]) .lupa-b .mini-btn:not(.t){background:linear-gradient(180deg,#3A3A3D 0%,#1D1D1F 48%,#0E0E0F 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 4px 9px -2px rgba(0,0,0,.35)}
+html[data-gaya=kalem]:not([data-tema=gelap]) .lupa-b .mini-btn.t{background:linear-gradient(180deg,#fff,#ECEBE8);box-shadow:inset 0 1px 0 #fff,0 0 0 .5px rgba(0,0,0,.16),0 1px 2px rgba(0,0,0,.14)}
 </style>
 </head>
 <body>
@@ -2304,8 +2309,10 @@ function kartuStreak(a){
     (punyaTarget ? '<div class="fl fl2"><span class="fire2' + (nM ? '' : ' off') + '">🔥</span><div><b>' + nM + ' minggu</b><small>rajin nabung</small></div></div>' : '') + '</div>';
   html += '<div class="rows"><div class="rl">Catat</div><div class="d7">';
   for (var i = 0; i < 7; i++) {
-    var d = geserTgl(mon, i), v = set[d], lbl = ['Sen','Sel','Rab','Kam','Jum','Sab','Min'][i];
-    html += '<span><i class="' + (v === 1 ? 'ok' : v === 2 ? 'nol' : d === t0 ? 'now' : '') + '">' + (v === 1 ? '✓' : v === 2 ? '0' : '') + '</i>' + lbl + '</span>';
+    // 7 hari terakhir, paling kanan hari ini. Hari kosong (atau yang sudah ditandai 0) bisa diketuk.
+    var d = geserTgl(t0, i - 6), v = set[d], lbl = d === t0 ? 'Ini' : HARI[tglObj(d).getDay()].slice(0, 3);
+    var kot = '<i class="' + (v === 1 ? 'ok' : v === 2 ? 'nol' : d === t0 ? 'now' : 'isi') + '">' + (v === 1 ? '✓' : v === 2 ? '0' : d === t0 ? '' : '+') + '</i>' + lbl;
+    html += v === 1 ? '<span>' + kot + '</span>' : '<button data-act="tidak-belanja" data-v="' + d + '" aria-label="' + h(tglPendek(d)) + (v === 2 ? ': batalkan tanda tidak belanja' : ': tandai tidak belanja') + '">' + kot + '</button>';
   }
   html += '</div>';
   if (punyaTarget) {
@@ -2317,6 +2324,12 @@ function kartuStreak(a){
     html += '<span></span><span></span></div>';
   }
   html += '</div>';
+  var kmr = geserTgl(t0, -1), lupa = !set[kmr] && !A[a].bersama && Object.keys(set).length > 0;
+  if (lupa) {
+    var coba = {}; Object.keys(set).forEach(function(x){ coba[x] = set[x]; }); coba[kmr] = 2; var bisa = streakHari(coba);
+    html += '<div class="tip lupa"><div>Kemarin (' + h(HARI[tglObj(kmr).getDay()]) + ') belum ada catatan. Memang tidak belanja?' + (bisa > Math.max(nH, 1) ? ' Apinya bisa nyala lagi jadi <b>' + bisa + ' hari</b> 🔥' : '') + '</div>' +
+      '<div class="lupa-b"><button class="mini-btn" data-act="tidak-belanja" data-v="' + kmr + '">Ya, tidak belanja</button><button class="mini-btn t" data-act="catat-kemarin">Ada, mau kucatat</button></div></div>';
+  }
   if (punyaTarget && setoranMinggu(a, mon) < th) {
     var minggu = geserTgl(mon, 6), kurang = th > 1 ? th - setoranMinggu(a, mon) : 0;
     html += '<div class="tip">⚠️ ' + (setoranMinggu(a, mon) ? 'Setoran minggu ini kurang <b>' + rp(kurang) + '</b>.' : 'Minggu ini belum ada setoran.') + ' Nabung sebelum <b>Minggu, ' + tglPendek(minggu) + '</b> biar api tabungan tetap nyala.</div>';
@@ -4930,10 +4943,13 @@ document.addEventListener('click', function(e){
       bukaTambah({jenis:'Transfer', tujuan: tuj ? tuj.id : '', target:id || ''}); break;
     }
     case 'tidak-belanja': {
-      var a0 = S.akun; S.cfg.nol = S.cfg.nol || {}; var arr = S.cfg.nol[a0] = S.cfg.nol[a0] || [], t0 = today(), ix = arr.indexOf(t0);
-      if (ix >= 0) arr.splice(ix, 1); else { arr.push(t0); if (arr.length > 400) arr.splice(0, arr.length - 400); }
-      simpanCfg(true); render(); toast(ix >= 0 ? 'Tanda dibatalkan' : 'Dicatat: hari ini tidak belanja 🔥'); break;
+      var a0 = S.akun, t0 = today(), hr = v || t0; if (hr > t0 || hr < geserTgl(t0, -6)) break;
+      S.cfg.nol = S.cfg.nol || {}; var arr = S.cfg.nol[a0] = S.cfg.nol[a0] || [], ix = arr.indexOf(hr);
+      if (ix >= 0) arr.splice(ix, 1); else { arr.push(hr); arr.sort(); if (arr.length > 400) arr.splice(0, arr.length - 400); }
+      var nm = hr === t0 ? 'hari ini' : hr === geserTgl(t0, -1) ? 'kemarin' : HARI[tglObj(hr).getDay()];
+      simpanCfg(true); render(); toast(ix >= 0 ? 'Tanda ' + nm + ' dibatalkan' : 'Dicatat: ' + nm + ' tidak belanja. Api ' + streakHari(hariCatat(a0)) + ' hari 🔥'); break;
     }
+    case 'catat-kemarin': bukaTambah({jenis:'Pengeluaran', tanggal:geserTgl(today(), -1)}); break;
     case 'target-cepat': { var pv = v.split('|'); editTarget(null, {nama:pv[0], icon:pv[1], warna:pv[2], kata:[pv[0].toLowerCase()]}); break; }
     case 'lap-preset': S.lap.preset = v; render(); break;
     case 'lap-pdf': bukaLapPdf(); break;
