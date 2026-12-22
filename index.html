@@ -1097,6 +1097,9 @@ html[data-gaya=kalem]:not([data-tema=gelap]) .hero .h-mini .ar{background:linear
 /* isian "Pilih kategori": jangan ikut gaya kepala halaman */
 .pickbtn .mid.ph{display:block;position:static;padding:0;background:none!important}
 html[data-gaya=kalem]:not([data-tema=gelap]) .tgw-add{color:#111;border-color:rgba(0,0,0,.28);background:rgba(255,255,255,.5)}
+.lp-btn{display:flex;align-items:center;gap:12px;width:100%;text-align:left}.lp-btn .mid{flex:1;min-width:0}.lp-btn .mid b{display:block;font-size:15px}.lp-btn .mid small{color:var(--muted);font-size:12.5px}
+.lp-kt{flex:none;position:relative;width:36px;height:46px;border-radius:5px;background:linear-gradient(180deg,#fff,#F1F0EE);box-shadow:0 0 0 .5px rgba(0,0,0,.2),0 2px 5px rgba(0,0,0,.18);padding:8px 6px;display:block}.lp-kt i{display:block;height:2.5px;border-radius:2px;background:#C9C8C5;margin-bottom:3.5px}.lp-kt i:nth-child(2){width:70%}.lp-kt i:nth-child(3){width:85%}.lp-kt b{position:absolute;left:0;right:0;bottom:4px;text-align:center;font-size:9px;font-weight:800;color:#C8372D;letter-spacing:.3px}
+.lp-r{display:flex;justify-content:space-between;padding:5px 0;font-size:14.5px}.lp-r span{color:var(--muted)}
 </style>
 </head>
 <body>
@@ -3286,6 +3289,7 @@ function viewLaporan(){
   html += '<div class="pills">' + [['bulan','Per bulan'],['30','30 hari'],['tahun','Tahun ini'],['kustom','Pilih tanggal']].map(function(p){
     return '<button class="' + (L.preset === p[0] ? 'on' : '') + '" data-act="lap-preset" data-v="' + p[0] + '">' + p[1] + '</button>'; }).join('') + '</div>';
   if (L.preset === 'bulan') html += monthNav();
+  html += '<button class="card lp-btn" data-act="lap-pdf"><span class="lp-kt"><i></i><i></i><i></i><b>PDF</b></span><span class="mid"><b>Unduh laporan bulanan</b><small>1 halaman: kategori boros, dompet tersering, saran</small></span><span>›</span></button>';
   if (L.preset === 'kustom') html += '<div class="two" style="margin-bottom:12px"><input class="inp" type="date" id="lap-dari" value="' + h(L.dari || S.month + '-01') + '"><input class="inp" type="date" id="lap-sampai" value="' + h(L.sampai || today()) + '"></div>';
   html += '<select class="inp" id="lap-kat" style="margin-bottom:12px"><option value="">🏷️ Semua kategori</option>' + kantongAkun(a).map(function(k){ return '<option value="' + h(k.id) + '"' + (L.kat === k.id ? ' selected' : '') + '>' + h(k.nama) + (k.tipe === 'masuk' ? ' (pemasukan)' : '') + '</option>'; }).join('') + '</select>';
   html += '<div class="sum3"><div style="background:#2E8C85"><small>Pemasukan</small><b class="num">' + singkat(masuk) + '</b></div><div style="background:#D9573B"><small>Pengeluaran</small><b class="num">' + singkat(keluar) + '</b></div><div style="background:#2C3E6B"><small>Selisih</small><b class="num">' + (masuk - keluar >= 0 ? '+' : '') + singkat(masuk - keluar) + '</b></div></div>';
@@ -3321,6 +3325,37 @@ function viewLaporan(){
     }).join('') + '</div>';
   }
   return html + '</div>';
+}
+/* ---------- laporan bulanan PDF (mesinnya di laporan.js, dimuat saat dibutuhkan) ---------- */
+function bukaLapPdf(){
+  var a = S.akun; S.lp = {m:S.view === 'laporan' && S.lap && S.lap.preset === 'bulan' && S.month !== ym(today()) ? S.month : ym(periodeAng(a).akhir), kal:false};
+  bukaSheet(head('Laporan bulanan') + '<div class="empty">Menyiapkan…</div>');
+  if (window.LaporanPDF) return gambarLapPdf();
+  var sc = document.createElement('script'); sc.src = 'laporan.js';
+  sc.onload = gambarLapPdf; sc.onerror = function(){ sc.remove(); tutup(); toast('Laporan belum bisa dimuat. Cek internetmu.'); };
+  document.head.appendChild(sc);
+}
+function gambarLapPdf(){
+  var o = S.lp, a = S.akun, r = S.lpData = LaporanPDF.data(a, o.m, o.kal), hm = hariMulai(a), maks = ym(periodeAng(a).akhir);
+  var b = function(l, v){ return '<div class="lp-r"><span>' + l + '</span><b class="num">' + rp(v) + '</b></div>'; };
+  bukaSheet(head('Laporan bulanan', A[a].nama + ' · ' + tglPendek(r.P.mulai) + ' – ' + tglPendek(r.P.akhir) + (r.jalan ? ' (masih berjalan)' : '')) +
+    '<div class="month"><button data-act="lp-bulan" data-v="-1" aria-label="Bulan sebelumnya">‹</button><b>' + namaBulan(o.m) + '</b><button data-act="lp-bulan" data-v="1" aria-label="Bulan berikutnya"' + (o.m >= maks ? ' disabled style="opacity:.3"' : '') + '>›</button></div>' +
+    (hm > 1 ? '<div class="seg" style="margin-bottom:12px"><button class="' + (o.kal ? '' : 'on') + '" data-act="lp-mode" data-v="0">Periode gajian (tgl ' + hm + ')</button><button class="' + (o.kal ? 'on' : '') + '" data-act="lp-mode" data-v="1">Tanggal 1–' + daysIn(o.m) + '</button></div>' : '') +
+    '<div class="card"><b>' + h(r.kalimat) + '</b><div style="margin-top:10px">' + b('Pemasukan', r.masuk) + b('Pengeluaran', r.keluar) + b('Sisa', r.sisa) + b('Ditabung', r.nabung) + '</div></div>' +
+    '<button class="btn" data-act="lp-buat"' + (r.n || r.masuk ? '' : ' disabled') + '>Simpan atau bagikan PDF</button><div class="hint" style="text-align:center;margin-top:10px">PDF dibuat langsung di HP ini, tidak dikirim ke mana pun.</div>');
+}
+function buatLapPdf(){
+  var r = S.lpData, u, nama, file; if (!r) return;
+  try { u = LaporanPDF.buat(r); } catch (e) { return toast('Gagal membuat PDF: ' + msg(e)); }
+  nama = LaporanPDF.nama(r);
+  try { file = new File([u], nama, {type:'application/pdf'}); } catch (e) {}
+  if (file && navigator.canShare && navigator.canShare({files:[file]}) && matchMedia('(pointer:coarse)').matches)
+    return navigator.share({files:[file]}).catch(function(e){ if (!e || e.name !== 'AbortError') unduhBlob(u, nama); });
+  unduhBlob(u, nama);
+}
+function unduhBlob(u, nama){
+  var url = URL.createObjectURL(new Blob([u], {type:'application/pdf'})), l = document.createElement('a');
+  l.href = url; l.download = nama; document.body.appendChild(l); l.click(); l.remove(); setTimeout(function(){ URL.revokeObjectURL(url); }, 60000); toast('PDF tersimpan');
 }
 function grafikTren(a){
   var mode = S.lap.mode, t0 = today(), per = [];
@@ -4901,6 +4936,10 @@ document.addEventListener('click', function(e){
     }
     case 'target-cepat': { var pv = v.split('|'); editTarget(null, {nama:pv[0], icon:pv[1], warna:pv[2], kata:[pv[0].toLowerCase()]}); break; }
     case 'lap-preset': S.lap.preset = v; render(); break;
+    case 'lap-pdf': bukaLapPdf(); break;
+    case 'lp-bulan': if (!(+v > 0 && S.lp.m >= ym(periodeAng(S.akun).akhir))) { S.lp.m = shiftM(S.lp.m, +v); gambarLapPdf(); } break;
+    case 'lp-mode': S.lp.kal = v === '1'; gambarLapPdf(); break;
+    case 'lp-buat': buatLapPdf(); break;
     case 'lap-mode': S.lap.mode = v; render(); break;
     case 'lap-buka': S.lap.buka[id] = !S.lap.buka[id]; render(); break;
     case 'tampilan': bukaTampilan(); break;

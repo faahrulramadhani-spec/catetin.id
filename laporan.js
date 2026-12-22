@@ -1,0 +1,223 @@
+/* catetin.id — laporan bulanan PDF, 1 halaman A4.
+   PDF disusun langsung di HP (vektor, tanpa server dan tanpa pustaka luar). */
+(function(){
+'use strict';
+var WR = [278,278,355,556,556,889,667,191,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,278,278,584,584,584,556,1015,667,667,722,722,667,611,778,722,278,500,667,556,833,722,778,667,778,722,667,611,722,667,944,667,667,611,278,278,278,469,556,333,556,556,500,556,556,278,556,556,222,222,500,222,833,556,556,556,556,333,500,278,556,500,722,500,500,500,334,260,334,584], WB = [278,333,474,556,556,889,722,238,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,333,333,584,584,584,611,975,722,722,722,722,667,611,778,722,278,556,722,611,833,722,778,667,778,722,667,611,722,667,944,667,667,611,333,278,333,584,556,333,556,611,556,611,556,333,611,611,278,278,556,278,889,611,611,611,611,389,556,333,611,556,778,556,556,500,389,280,389,584], WX = {"–":[556,556],"·":[278,278],"×":[584,584],"…":[1000,1000],"±":[584,584],"é":[556,556],"’":[222,278],"“":[333,500],"”":[333,500]};
+var HITAM = '#111111', ABU = '#6E6E73', TIPIS = '#E4E3E0', DASAR = '#F4F3F1', MERAH = '#C8372D';
+
+/* ---------- angka & teks (tidak ikut disamarkan saat saldo disembunyikan) ---------- */
+function ribu(n){ return String(Math.round(Math.abs(n))).replace(/\B(?=(\d{3})+(?!\d))/g, '.'); }
+function duit(n){ return (Math.round(n) < 0 ? '-' : '') + 'Rp' + ribu(n); }
+function pendek(n){
+  var a = Math.abs(n), s = n < 0 ? '-' : '';
+  if (a >= 999500) return s + 'Rp' + (a / 1e6).toFixed(a >= 99.95e6 ? 0 : 1).replace('.0', '').replace('.', ',') + ' jt';
+  if (a >= 1000) return s + 'Rp' + Math.round(a / 1e3) + ' rb';
+  return s + 'Rp' + Math.round(a);
+}
+function tgl(s, th){ return +s.slice(8, 10) + ' ' + BLN[+s.slice(5, 7) - 1] + (th ? ' ' + s.slice(0, 4) : ''); }
+function selisih(a, b){ return Math.round((tglObj(b) - tglObj(a)) / 864e5); }
+
+/* ---------- mesin PDF kecil ---------- */
+function Pdf(){ this.c = []; this.H = 842; this.W = 595; }
+var CP = {'–':'\\226', '·':'\\267', '×':'\\327', '…':'\\205', '±':'\\261', 'é':'\\351', '’':'\\222', '“':'\\223', '”':'\\224'};
+function bersih(t){
+  return String(t == null ? '' : t).replace(/[—−]/g, '–').replace(/‘/g, '’').replace(/\s+/g, ' ').split('').filter(function(ch){ var k = ch.charCodeAt(0); return (k >= 32 && k < 127) || WX[ch]; }).join('').trim();
+}
+function lebar(t, u, tebal){
+  var n = 0, W = tebal ? WB : WR;
+  for (var i = 0; i < t.length; i++) { var k = t.charCodeAt(i); n += k < 127 ? W[k - 32] : WX[t[i]] ? WX[t[i]][tebal ? 1 : 0] : 0; }
+  return n * u / 1000;
+}
+function muat(t, u, tebal, maks){ t = bersih(t); if (lebar(t, u, tebal) <= maks) return t; while (t && lebar(t + '…', u, tebal) > maks) t = t.slice(0, -1); return t.trim() + '…'; }
+function pecah(t, u, tebal, maks){
+  var out = [], b = ''; bersih(t).split(' ').forEach(function(k){ var c = b ? b + ' ' + k : k; if (b && lebar(c, u, tebal) > maks) { out.push(b); b = k; } else b = c; });
+  if (b) out.push(b); return out;
+}
+function f(n){ return (Math.round(n * 100) / 100).toString(); }
+function rgb(hx){ var n = parseInt(hx.slice(1), 16); return [n >> 16, n >> 8 & 255, n & 255].map(function(x){ return f(x / 255); }).join(' '); }
+Pdf.prototype = {
+  teks: function(t, x, y, u, o){
+    o = o || {}; t = o.maks ? muat(t, u, o.b, o.maks) : bersih(t); var w = lebar(t, u, o.b);
+    if (o.rata === 'kanan') x -= w; else if (o.rata === 'tengah') x -= w / 2;
+    var esc = t.replace(/[\\()]/g, '\\$&').split('').map(function(ch){ return CP[ch] || ch; }).join('');
+    this.c.push('BT /' + (o.b ? 'B' : 'R') + ' ' + f(u) + ' Tf ' + rgb(o.w || HITAM) + ' rg ' + f(x) + ' ' + f(this.H - y) + ' Td (' + esc + ') Tj ET');
+    return x + w;
+  },
+  jalur: function(x, y, w, h, r){
+    r = Math.min(r || 0, w / 2, h / 2); var H = this.H, k = r * .5523, X = x + w, a = H - y, b = H - y - h;
+    if (!r) return [x, b, w, h].map(f).join(' ') + ' re';
+    var P = function(){ return [].map.call(arguments, f).join(' '); };
+    return P(x + r, a) + ' m ' + P(X - r, a) + ' l ' + P(X - r + k, a, X, a - r + k, X, a - r) + ' c ' + P(X, b + r) + ' l ' + P(X, b + r - k, X - r + k, b, X - r, b) + ' c ' +
+      P(x + r, b) + ' l ' + P(x + r - k, b, x, b + r - k, x, b + r) + ' c ' + P(x, a - r) + ' l ' + P(x, a - r + k, x + r - k, a, x + r, a) + ' c h';
+  },
+  kotak: function(x, y, w, h, warna, r){ if (w > 0 && h > 0) this.c.push(rgb(warna) + ' rg ' + this.jalur(x, y, w, h, r) + ' f'); },
+  garis: function(x1, y1, x2, y2, warna, t, putus){ this.c.push('q ' + rgb(warna) + ' RG ' + f(t || .6) + ' w ' + (putus ? '[2 2] 0 d ' : '') + f(x1) + ' ' + f(this.H - y1) + ' m ' + f(x2) + ' ' + f(this.H - y2) + ' l S Q'); },
+  segitiga: function(x, y, s, naik, warna){ var H = this.H, a = naik ? y - s : y, b = naik ? y : y - s; this.c.push(rgb(warna) + ' rg ' + [f(x), f(H - b), 'm', f(x + s * 1.15), f(H - b), 'l', f(x + s * .575), f(H - a), 'l h f'].join(' ')); },
+  /* roset ukiran uang kertas */
+  roset: function(cx, cy, daftar, warna){
+    var o = 'q ' + rgb(warna) + ' RG .35 w ', H = this.H;
+    daftar.forEach(function(d){
+      for (var i = 0; i < d[0]; i++) {
+        var th = Math.PI * 2 / d[0] * i, C = Math.cos(th), Z = Math.sin(th), k = .5523, rx = d[2], ry = d[3], m = d[1];
+        var p = function(x, y){ return f(cx + (m + x) * C - y * Z) + ' ' + f(H - cy + (m + x) * Z + y * C); };
+        o += p(rx, 0) + ' m ' + p(rx, ry * k) + ' ' + p(rx * k, ry) + ' ' + p(0, ry) + ' c ' + p(-rx * k, ry) + ' ' + p(-rx, ry * k) + ' ' + p(-rx, 0) + ' c ' + p(-rx, -ry * k) + ' ' + p(-rx * k, -ry) + ' ' + p(0, -ry) + ' c ' + p(rx * k, -ry) + ' ' + p(rx, -ry * k) + ' ' + p(rx, 0) + ' c S ';
+      }
+    });
+    this.c.push(o + 'Q');
+  },
+  jadi: function(judul){
+    var isi = this.c.join('\n'), ob = ['<</Type/Catalog/Pages 2 0 R>>', '<</Type/Pages/Kids[3 0 R]/Count 1>>',
+      '<</Type/Page/Parent 2 0 R/MediaBox[0 0 ' + this.W + ' ' + this.H + ']/Contents 6 0 R/Resources<</Font<</R 4 0 R/B 5 0 R>>>>>>',
+      '<</Type/Font/Subtype/Type1/BaseFont/Helvetica/Encoding/WinAnsiEncoding>>', '<</Type/Font/Subtype/Type1/BaseFont/Helvetica-Bold/Encoding/WinAnsiEncoding>>',
+      '<</Length ' + isi.length + '>>\nstream\n' + isi + '\nendstream', '<</Title(' + bersih(judul).replace(/[\\()]/g, '').replace(/[^\x20-\x7e]/g, '-') + ')/Creator(catetin.id)>>'];
+    var o = '%PDF-1.4\n', pos = [];
+    ob.forEach(function(b, i){ pos.push(o.length); o += (i + 1) + ' 0 obj\n' + b + '\nendobj\n'; });
+    var xr = o.length; o += 'xref\n0 ' + (ob.length + 1) + '\n0000000000 65535 f \n' + pos.map(function(p){ return ('000000000' + p).slice(-10) + ' 00000 n \n'; }).join('') + 'trailer\n<</Size ' + (ob.length + 1) + '/Root 1 0 R/Info 7 0 R>>\nstartxref\n' + xr + '\n%%EOF';
+    var u = new Uint8Array(o.length); for (var i = 0; i < o.length; i++) u[i] = o.charCodeAt(i) & 255;
+    return u;
+  }
+};
+
+/* ---------- hitungan ---------- */
+function data(a, m, kalender){
+  var P = kalender ? {mulai:m + '-01', akhir:m + '-' + pad(daysIn(m))} : periodeAng(a, m + '-01');
+  var t0 = today(), jalan = t0 >= P.mulai && t0 < P.akhir, sampai = jalan ? t0 : P.akhir;
+  var hari = selisih(P.mulai, sampai) + 1, hariPenuh = selisih(P.mulai, P.akhir) + 1, mL = shiftM(m, -1);
+  var PL = kalender ? {mulai:mL + '-01', akhir:mL + '-' + pad(daysIn(mL))} : periodeAng(a, mL + '-01');
+  var sL = geserTgl(PL.mulai, hari - 1); if (!jalan || sL > PL.akhir) sL = PL.akhir;
+  var ambil = function(x, y){ return S.tx.filter(function(t){ return t.tanggal >= x && t.tanggal <= y; }); };
+  var kini = ambil(P.mulai, sampai), lalu = ambil(PL.mulai, sL), punya = function(t){ return t.akun === a; };
+  var jml = function(xs, jn){ return jumlahBy(xs, function(t){ return punya(t) && t.jenis === jn; }); };
+  var tab = function(xs){ return jumlahBy(xs, function(t){
+    if (t.jenis !== 'Transfer') return false;
+    if (t.target && T[t.target] && (targetAkun(T[t.target]) === a || (D[t.dompet] && D[t.dompet].akun === a))) return true;
+    var tj = D[t.tujuan], dr = D[t.dompet]; return !!(tj && A[tj.akun] && A[tj.akun].bersama && dr && (dr.akun === a || A[a].bersama) && dr.akun !== tj.akun); }); };
+  var out = kini.filter(function(t){ return punya(t) && t.jenis === 'Pengeluaran'; }), outL = lalu.filter(function(t){ return punya(t) && t.jenis === 'Pengeluaran'; });
+  // pembanding hanya dipakai kalau periode lalu memang tercatat dari awal
+  var awal = S.tx.reduce(function(x, t){ return punya(t) && t.tanggal < x ? t.tanggal : x; }, '9999'), utuh = awal <= geserTgl(PL.mulai, 3);
+  if (!utuh) { lalu = []; outL = []; }
+  var r = {a:a, m:m, P:P, jalan:jalan, sampai:sampai, hari:hari, hariPenuh:hariPenuh, adaLalu:outL.length > 0,
+    masuk:jml(kini, 'Pemasukan'), keluar:jml(kini, 'Pengeluaran'), nabung:tab(kini), masukL:jml(lalu, 'Pemasukan'), keluarL:jml(lalu, 'Pengeluaran'), nabungL:tab(lalu), n:out.length};
+  r.sisa = r.masuk - r.keluar; r.sisaL = r.masukL - r.keluarL;
+  var kel = function(xs, kunci){ var o = {}; xs.forEach(function(t){ var k = kunci(t); if (!k) return; var g = o[k] = o[k] || {k:k, v:0, n:0}; g.v += t.jumlah; g.n++; }); return Object.keys(o).map(function(k){ return o[k]; }); };
+  var kl = {}; kel(outL, function(t){ return t.kantong || '-'; }).forEach(function(x){ kl[x.k] = x.v; });
+  var kn = {}; S.cfg.kantong.forEach(function(k){ kn[k.id] = k; });
+  r.kat = kel(out, function(t){ return t.kantong || '-'; }).map(function(x){ var k = kn[x.k]; return {nama:k ? k.nama : 'Tanpa kategori', v:x.v, n:x.n, lalu:kl[x.k] || 0, batas:k ? batasKantong(k) : 0}; }).sort(function(x, y){ return y.v - x.v; });
+  r.sub = kel(out, function(t){ return t.sub; }).map(function(x){ return {nama:SB[x.k] ? SB[x.k].s.nama : '', v:x.v, n:x.n}; }).filter(function(x){ return x.nama; }).sort(function(x, y){ return y.v - x.v; });
+  r.dompet = kel(out, function(t){ return t.dompet; }).map(function(x){ var d = D[x.k] || {}; return {nama:d.nama || 'Dompet terhapus', warna:/^#[0-9a-f]{6}$/i.test(d.warna || '') ? d.warna : '#77777C', ini:String(d.inisial || d.nama || '?').slice(0, 3), kredit:d.jenis === 'kredit', v:x.v, n:x.n}; }).sort(function(x, y){ return y.n - x.n || y.v - x.v; });
+  r.kredit = r.dompet.reduce(function(x, d){ return x + (d.kredit ? d.v : 0); }, 0);
+  r.tempat = kel(out, function(t){ var k = tokoDari(t); return k && k.nama; }).map(function(x){ return {nama:x.k, v:x.v, n:x.n}; }).sort(function(x, y){ return y.n - x.n || y.v - x.v; });
+  r.besar = out.slice().sort(function(x, y){ return y.jumlah - x.jumlah; }).slice(0, 5).map(function(t){ var c = String(t.catatan || '').trim(); return {tgl:t.tanggal, nama:c && c.length < 60 ? c : txJudul(t), v:t.jumlah}; });
+  r.harian = []; for (var i = 0; i < hariPenuh; i++) { var d = geserTgl(P.mulai, i); r.harian.push({d:d, v:jumlahBy(out, function(t){ return t.tanggal === d; }), nanti:d > sampai}); }
+  var we = [0, 0], wd = [0, 0]; r.harian.forEach(function(x){ if (x.nanti) return; var g = tglObj(x.d).getDay(), z = g === 0 || g === 6 ? we : wd; z[0] += x.v; z[1]++; });
+  r.akhirPekan = we[1] ? we[0] / we[1] : 0; r.hariKerja = wd[1] ? wd[0] / wd[1] : 0;
+  r.nol = r.harian.filter(function(x){ return !x.nanti && !x.v; }).length; r.rata = r.keluar / Math.max(1, hari);
+  r.tagihan = a === S.me ? daftarTagihanBulan(m) : []; r.tagihanDepan = a === S.me ? daftarTagihanBulan(shiftM(m, 1)).reduce(function(x, y){ return x + y.nom; }, 0) : 0;
+  r.kalimat = kalimat(r); r.saran = saran(r);
+  return r;
+}
+function kalimat(r){
+  if (!r.n) return 'Belum ada pengeluaran yang tercatat di periode ini.';
+  var s = r.masuk ? (r.sisa >= 0 ? 'Masih ada sisa ' + pendek(r.sisa) + ' dari pemasukan.' : 'Pengeluaran lebih besar ' + pendek(-r.sisa) + ' dari pemasukan.') : 'Total pengeluaran ' + pendek(r.keluar) + '.';
+  var k = r.kat[0], lw = r.kat.filter(function(x){ return x.batas && x.v > x.batas; });
+  s += ' Paling besar di ' + k.nama + ', ' + Math.round(k.v / r.keluar * 100) + '% dari semua pengeluaran';
+  return s + (lw.length ? ', dan ' + lw.length + ' kategori lewat anggaran.' : '.');
+}
+function saran(r){
+  var o = [], lw = r.kat.filter(function(x){ return x.batas && x.v > x.batas; }).sort(function(x, y){ return (y.v - y.batas) - (x.v - x.batas); });
+  var dua = lw.filter(function(x){ return x.lalu > x.batas * 1.15 && x.v > x.batas * 1.15; })[0];
+  if (dua) { var rt = Math.round((dua.v + dua.lalu) / 2 * .9 / 5e4) * 5e4; o.push(['Sesuaikan anggaran', dua.nama + ' lewat dari ' + pendek(dua.batas) + ' dua periode berturut-turut. Coba ' + pendek(rt) + ', sekitar 10% di bawah rata-ratamu.']); }
+  else if (lw[0]) o.push(['Rem ' + lw[0].nama, 'Lewat ' + pendek(lw[0].v - lw[0].batas) + ' dari anggaran ' + pendek(lw[0].batas) + '. Jatah amannya sekitar ' + pendek(lw[0].batas / r.hariPenuh) + ' per hari.']);
+  var sr = r.sub.filter(function(x){ return x.n >= 8 && !/tagihan|listrik|pulsa|internet|bpjs|pelunasan/i.test(x.nama); })[0];
+  if (sr) { var k4 = Math.min(8, Math.round(sr.n / 3)); o.push(['Kurangi ' + sr.nama, 'Tercatat ' + sr.n + ' kali, rata-rata ' + pendek(sr.v / sr.n) + '. Berkurang ' + k4 + ' kali saja sudah hemat sekitar ' + pendek(sr.v / sr.n * k4) + '.']); }
+  if (r.tagihanDepan) o.push(['Siapkan tagihan ' + BULAN[+shiftM(r.m, 1).slice(5, 7) - 1], 'Perkiraan totalnya ' + duit(r.tagihanDepan) + '. Sisihkan ' + pendek(r.tagihanDepan / 4) + ' per minggu supaya tidak berat di akhir.']);
+  if (!r.nabung && r.masuk) o.push(['Mulai setor tabungan', 'Belum ada setoran di periode ini. 5% dari pemasukan berarti ' + pendek(r.masuk * .05) + '.']);
+  if (r.akhirPekan > r.hariKerja * 1.6 && r.hariKerja) o.push(['Jaga akhir pekan', 'Sabtu dan Minggu rata-rata ' + pendek(r.akhirPekan) + ' per hari, hari kerja hanya ' + pendek(r.hariKerja) + '.']);
+  return o.slice(0, 3);
+}
+
+/* ---------- tata letak ---------- */
+function buat(r){
+  var p = new Pdf(), L = 36, R = 559, K = R - L, i;
+  // kepala
+  p.kotak(0, 0, 595, 104, '#131314'); p.c.push('q 0 738 595 104 re W n');
+  p.roset(520, 30, [[40, 62, 44, 19], [54, 118, 20, 27], [66, 176, 28, 34]], '#3B3B3E'); p.roset(-20, 120, [[40, 62, 44, 19], [54, 118, 20, 27]], '#2B2B2D'); p.c.push('Q');
+  p.teks('catetin.id', L, 32, 10, {b:1, w:'#B9B9BC'});
+  p.teks('Laporan ' + namaBulan(r.m), L, 62, 25, {b:1, w:'#FFFFFF'});
+  p.teks(A[r.a].nama + '  ·  ' + tgl(r.P.mulai) + ' – ' + tgl(r.P.akhir, 1) + (r.jalan ? '  ·  sampai hari ini, ' + tgl(r.sampai) : ''), L, 82, 10.5, {w:'#D0D0D2'});
+  // kalimat utama
+  var y = 128, bar = pecah(r.kalimat, 13, true, K).slice(0, 2); bar.forEach(function(b){ p.teks(b, L, y, 13, {b:1}); y += 17; });
+  // empat angka
+  var yS = 166, w4 = (K - 24) / 4, ket = 'periode lalu' + (r.jalan ? ' (hari yang sama)' : '');
+  [['Pemasukan', r.masuk, r.masukL, 0], ['Pengeluaran', r.keluar, r.keluarL, 1], ['Sisa', r.sisa, r.sisaL, 2], ['Ditabung', r.nabung, r.nabungL, 0]].forEach(function(x, j){
+    var X = L + j * (w4 + 8), gelap = j === 1; p.kotak(X, yS, w4, 58, gelap ? '#1B1B1D' : DASAR, 9);
+    p.teks(x[0], X + 11, yS + 17, 9, {w:gelap ? '#BDBDC0' : ABU}); p.teks(duit(x[1]), X + 11, yS + 34, 14, {b:1, w:gelap ? '#FFFFFF' : x[1] < 0 ? MERAH : HITAM, maks:w4 - 16});
+    if (r.adaLalu) {
+      var s = x[1] - x[2];
+      if (!Math.round(s)) p.teks('sama seperti lalu', X + 11, yS + 49, 8.5, {w:gelap ? '#BDBDC0' : ABU});
+      else { p.segitiga(X + 11, yS + 48.5, 5, s > 0, gelap ? '#FFFFFF' : HITAM); p.teks(pendek(Math.abs(s)) + (s > 0 ? ' lebih banyak' : ' lebih sedikit'), X + 20, yS + 49, 8.5, {w:gelap ? '#D8D8DA' : ABU, maks:w4 - 26}); }
+    } else p.teks('belum ada pembanding', X + 11, yS + 49, 8.5, {w:gelap ? '#BDBDC0' : ABU});
+  });
+  if (r.adaLalu) p.teks('Dibandingkan ' + ket, R, yS + 70, 8, {w:'#8E8E93', rata:'kanan'});
+  // kategori
+  var yK = 254, wK = 308, xD = L + wK + 26, wD = R - xD;
+  p.teks('Kategori paling boros', L, yK, 12.5, {b:1});
+  var ks = r.kat.slice(0, r.kat.length > 6 ? 5 : 6); if (r.kat.length > 6) { var ln = r.kat.slice(5); ks.push({nama:'Lainnya (' + ln.length + ' kategori)', v:ln.reduce(function(x, z){ return x + z.v; }, 0), lalu:ln.reduce(function(x, z){ return x + z.lalu; }, 0), batas:0}); }
+  var mx = ks.reduce(function(x, z){ return Math.max(x, z.v, z.batas); }, 1); y = yK + 20;
+  ks.forEach(function(x){
+    var lewat = x.batas && x.v > x.batas, wv = wK * x.v / mx;
+    var ux = p.teks(duit(x.v), L + wK, y, 10, {b:1, rata:'kanan'}); p.teks(x.nama, L, y, 10, {b:1, maks:wK - 90});
+    p.kotak(L, y + 5, wK, 6, '#E9E8E5', 3); p.kotak(L, y + 5, Math.max(6, wv), 6, '#1B1B1D', 3);
+    if (lewat) { var bt = wK * x.batas / mx; p.kotak(L + Math.max(3, bt), y + 5, Math.max(3, wv - bt), 6, MERAH, 3); p.kotak(L + Math.max(3, bt), y + 5, Math.min(3, wv - bt), 6, MERAH); }
+    if (x.batas) p.kotak(L + Math.min(wK - 1.4, wK * x.batas / mx), y + 3, 1.4, 10, HITAM);
+    var e = p.teks(Math.round(x.v / Math.max(1, r.keluar) * 100) + '% dari total', L, y + 21, 8.5, {w:ABU});
+    if (x.batas) p.teks(lewat ? 'lewat ' + pendek(x.v - x.batas) + ' dari anggaran ' + pendek(x.batas) : 'aman, sisa ' + pendek(x.batas - x.v) + ' dari ' + pendek(x.batas), e + 7, y + 21, 8.5, {w:lewat ? MERAH : ABU, b:lewat, maks:wK - 125});
+    if (x.lalu) { var pr = Math.round((x.v - x.lalu) / x.lalu * 100), s = Math.abs(pr) > 300 ? (x.v / x.lalu).toFixed(0) + '× lipat' : Math.abs(pr) + '%'; if (pr) { var lx = L + wK - lebar(s, 8.5); p.teks(s, L + wK, y + 21, 8.5, {rata:'kanan', w:ABU}); p.segitiga(lx - 8, y + 20.5, 4.6, pr > 0, pr > 0 ? MERAH : HITAM); } }
+    else if (r.adaLalu && x.v) p.teks('baru', L + wK, y + 21, 8.5, {rata:'kanan', w:ABU});
+    y += 34;
+  });
+  if (!ks.length) p.teks('Belum ada pengeluaran.', L, y, 10, {w:ABU});
+  // dompet
+  p.teks('Dompet paling sering dipakai', xD, yK, 12.5, {b:1}); y = yK + 20;
+  var mn = r.dompet.length ? r.dompet[0].n : 1; if (!r.dompet.length) p.teks('Belum ada dompet yang dipakai.', xD, y, 10, {w:ABU});
+  r.dompet.slice(0, 5).forEach(function(x, j){
+    p.kotak(xD, y - 8.5, 23, 23, x.warna, 6); p.teks(x.ini, xD + 11.5, y + 5.5, x.ini.length > 2 ? 7.5 : 9, {b:1, w:'#FFFFFF', rata:'tengah'});
+    p.teks(x.nama, xD + 31, y, 10, {b:1, maks:wD - 31 - 38}); p.teks(x.n + ' kali', R, y, 10, {b:1, rata:'kanan'});
+    p.kotak(xD + 31, y + 5, wD - 31, 4, '#E9E8E5', 2); p.kotak(xD + 31, y + 5, Math.max(4, (wD - 31) * x.n / mn), 4, '#1B1B1D', 2);
+    p.teks(duit(x.v), xD + 31, y + 19, 8.5, {w:ABU}); y += 34;
+  });
+  if (r.kredit) { p.kotak(xD, yK + 183, wD, 29, DASAR, 7); p.teks(Math.round(r.kredit / r.keluar * 100) + '% belanja pakai paylater', xD + 10, yK + 195, 9, {b:1}); p.teks(duit(r.kredit) + ', dibayar belakangan', xD + 10, yK + 206, 8.5, {w:ABU, maks:wD - 16}); }
+  // harian
+  var yH = 494, yB = 574, tg = 54, mh = r.harian.reduce(function(x, z){ return Math.max(x, z.v); }, 1), gw = K / r.harian.length;
+  p.teks('Pengeluaran per hari', L, yH, 12.5, {b:1});
+  p.teks('rata-rata ' + pendek(r.rata) + '  ·  akhir pekan ' + pendek(r.akhirPekan) + '  ·  hari kerja ' + pendek(r.hariKerja) + '  ·  ' + r.nol + ' hari tanpa belanja', R, yH, 8.5, {w:ABU, rata:'kanan'});
+  r.harian.forEach(function(x, j){
+    var X = L + j * gw, hh = x.v / mh * tg, pk = x.v === mh && x.v > 1, g = tglObj(x.d).getDay();
+    p.kotak(X + gw * .16, yB - Math.max(1.2, hh), gw * .68, Math.max(1.2, hh), pk ? MERAH : x.nanti ? '#EFEEEC' : x.v ? (g === 0 || g === 6 ? '#8B8B90' : '#1B1B1D') : '#D5D4D1', hh > 6 ? 2 : 0);
+    if (pk) { var tx = pendek(x.v), hw = lebar(tx, 8.5, 1) / 2; p.teks(tx, Math.max(L + hw, Math.min(R - hw, X + gw / 2)), yB - hh - 4, 8.5, {b:1, w:MERAH, rata:'tengah'}); }
+    var tt = +x.d.slice(8, 10); if (j === 0 || tt === 1 || (tt % 5 === 0 && tt < 30 && j > 1)) p.teks(j === 0 || tt === 1 ? tgl(x.d) : String(tt), X + gw / 2, yB + 11, 8, {w:'#8E8E93', rata:j === 0 ? '' : 'tengah'});
+  });
+  var yr = yB - r.rata / mh * tg; if (r.rata) p.garis(L, yr, R, yr, '#9A9A9F', .6, true);
+  p.kotak(L, yB + 17.5, 6, 6, '#1B1B1D', 1.5); p.teks('hari kerja', L + 9, yB + 23.3, 8, {w:ABU}); p.kotak(L + 54, yB + 17.5, 6, 6, '#8B8B90', 1.5); p.teks('Sabtu, Minggu', L + 63, yB + 23.3, 8, {w:ABU}); p.kotak(L + 124, yB + 17.5, 6, 6, MERAH, 1.5); p.teks('hari paling boros', L + 133, yB + 23.3, 8, {w:ABU}); p.garis(L + 206, yB + 20.5, L + 220, yB + 20.5, '#9A9A9F', .8, true); p.teks('rata-rata', L + 224, yB + 23.3, 8, {w:ABU});
+  // tiga kolom
+  var yT = 624, w3 = (K - 36) / 3, kol = [L, L + w3 + 18, L + 2 * (w3 + 18)];
+  p.garis(L, yT - 14, R, yT - 14, TIPIS, .8);
+  var daftar = function(X, judul, xs, kosong){
+    p.teks(judul, X, yT + 2, 11, {b:1}); var yy = yT + 19;
+    if (!xs.length) p.teks(kosong, X, yy, 9, {w:ABU, maks:w3});
+    xs.slice(0, 5).forEach(function(x){ var wv = lebar(bersih(x[2]), 9, 1); p.teks(x[2], X + w3, yy, 9, {b:1, rata:'kanan', w:x[3] || HITAM}); var e = p.teks(x[0], X, yy, 9, {maks:w3 - wv - 8 - (x[1] ? lebar(x[1], 8) + 5 : 0)}); if (x[1]) p.teks(x[1], e + 5, yy, 8, {w:'#8E8E93'}); yy += 15; });
+  };
+  daftar(kol[0], 'Belanja terbesar', r.besar.map(function(x){ return [x.nama, tgl(x.tgl), duit(x.v)]; }), 'Belum ada.');
+  daftar(kol[1], 'Tempat tersering', r.tempat.map(function(x){ return [x.nama, x.n + '×', duit(x.v)]; }), 'Belum ada tempat yang tercatat.');
+  var bl = r.tagihan.filter(function(x){ return !x.lunas; }), nl = r.tagihan.length - bl.length;
+  daftar(kol[2], r.tagihan.length ? 'Tagihan: ' + nl + ' dari ' + r.tagihan.length + ' lunas' : 'Tagihan', bl.length ? bl.map(function(x){ return [x.tg.nama, tgl(x.due), x.nom ? duit(x.nom) : 'belum diisi', x.due < today() ? MERAH : HITAM]; }) : r.tagihan.map(function(x){ return [x.tg.nama, '', 'lunas']; }), 'Tidak ada tagihan rutin.');
+  // saran
+  var yA = 726; p.kotak(L, yA, K, 82, DASAR, 10); p.teks('Yang bisa dicoba bulan depan', L + 13, yA + 18, 11, {b:1});
+  var wa = (K - 26 - 28) / 3;
+  if (!r.saran.length) p.teks('Belum ada saran. Catat lebih rutin supaya polanya terbaca.', L + 13, yA + 36, 9, {w:ABU});
+  r.saran.forEach(function(x, j){ var X = L + 13 + j * (wa + 14), yy = yA + 33; pecah(x[0], 9, true, wa).slice(0, 1).forEach(function(b){ p.teks(b, X, yy, 9, {b:1, maks:wa}); yy += 11.5; }); pecah(x[1], 8.5, false, wa).slice(0, 4).forEach(function(b){ p.teks(b, X, yy, 8.5, {w:'#48484C'}); yy += 10.6; }); });
+  p.teks('Dibuat ' + tgl(today(), 1) + ' dari ' + r.n + ' catatan pengeluaran. Transfer antar dompet tidak dihitung sebagai pengeluaran.', L, 824, 8, {w:'#8E8E93'});
+  return p.jadi('Laporan ' + namaBulan(r.m) + ' - ' + A[r.a].nama);
+}
+window.LaporanPDF = {data:data, buat:buat, nama:function(r){ return 'Laporan ' + A[r.a].nama.replace(/[^\w ]/g, '') + ' ' + namaBulan(r.m) + '.pdf'; }};
+})();
