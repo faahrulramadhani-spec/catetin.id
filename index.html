@@ -196,6 +196,12 @@ select.inp{background-image:linear-gradient(45deg,transparent 50%,var(--muted) 5
 .tl-tag.tl-tempat{display:inline-flex;align-items:center;gap:3px}.tl-tempat .pin{flex:none;opacity:.8}
 .tl-cat{font-size:12px;color:var(--muted);font-style:italic;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tl-r{text-align:right;flex:none;max-width:42%;display:flex;flex-direction:column;gap:3px}.tl-r b{font-size:15px;font-weight:800}
+.dp-b{display:inline-flex;align-items:center;justify-content:flex-end;gap:6px;min-width:0;margin-top:3px}
+.dp-b em{font-style:normal;font-size:12px;color:var(--muted)}
+.dp-mini{flex:none;width:30px;height:19px;border-radius:4px;object-fit:cover;display:block;box-shadow:0 0 0 .5px rgba(0,0,0,.18),0 1px 3px rgba(0,0,0,.22)}
+.dp-mini.lg{width:53px;height:22px;border-radius:6px}
+.tl-tx:has(.tf) .tl-m b{white-space:normal}.dp-b.tf{gap:4px}.dp-b.tf .dp-mini.lg{width:41px;height:17px;border-radius:5px}
+.dp-ini{display:grid;place-items:center;color:#fff;font-size:8.5px;font-weight:800;font-style:normal}
 .tl-r small{font-size:11.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sal-now{background:var(--soft);border-radius:16px;padding:12px 14px;margin:-4px 0 4px}.sal-now small{display:block;color:var(--muted);font-size:12px;font-weight:600}.sal-now b{font-size:22px}
 .rinci{display:flex;align-items:center;gap:6px;background:var(--soft);border-radius:16px;padding:10px 12px;margin-bottom:10px}.rinci>div{flex:1;min-width:0}.rinci small{display:block;font-size:11px;color:var(--muted);font-weight:600}.rinci b{font-size:13.5px;white-space:nowrap}.rinci span{color:var(--muted);font-weight:800}
@@ -2146,6 +2152,17 @@ function arahTx(t, a){
   var keluar = t.jenis === 'Pengeluaran' || (t.jenis === 'Transfer' && D[t.dompet] && D[t.dompet].akun === a && !(D[t.tujuan] && D[t.tujuan].akun === a));
   return masuk ? 1 : keluar ? -1 : 0;
 }
+function dpMini(d){
+  if (!d) return '';
+  var g = kartuGb(d), logo = /^kartu\//.test(g);
+  if (logo) g = g.replace('kartu/', 'kartu/mini/');
+  return g ? '<img class="dp-mini' + (logo ? ' lg' : '') + '" src="' + h(g) + '" alt="' + h(d.nama) + '">' : '<i class="dp-mini dp-ini" style="background:' + h(d.warna || '#777') + '">' + h(d.inisial || String(d.nama || '?').charAt(0)) + '</i>';
+}
+function dpBaris(t){
+  var a = D[t.dompet], b = t.jenis === 'Transfer' ? D[t.tujuan] : null;
+  if (b) return '<span class="dp-b tf">' + dpMini(a) + '<em>→</em>' + dpMini(b) + '</span>';
+  return a ? '<span class="dp-b">' + dpMini(a) + (/^kartu\//.test(kartuGb(a)) ? '' : '<small>' + h(a.nama) + '</small>') + '</span>' : '';
+}
 function txKartu(t){
   var a = S.akun, ar = arahTx(t, a), x = SB[t.sub], warna = t.jenis === 'Transfer' ? '#5C8FB0' : x ? (x.s.warna || x.k.warna) : '#999';
   var tags = '';
@@ -2154,11 +2171,10 @@ function txKartu(t){
   if (tokoDari(t)) tags += '<span class="tl-tag tl-tempat" style="--c:#8A7F72">' + SVG_PIN + h(tokoDari(t).nama) + '</span>';
   var siapa = t.oleh && A[t.oleh] && (t.oleh !== S.me || A[a].bersama) ? '<span class="tl-who" style="background:' + h(A[t.oleh].warna || '#999') + '">' + h(A[t.oleh].nama.charAt(0)) + '</span>' : '';
   var cat = String(t.catatan || '').trim(), judul = txJudul(t);
-  var dp = t.jenis === 'Transfer' ? (D[t.dompet] ? D[t.dompet].nama : '') + ' → ' + (D[t.tujuan] ? D[t.tujuan].nama : '') : (D[t.dompet] ? D[t.dompet].nama : '');
   return '<button class="tl-tx" data-act="detail" data-id="' + h(t.id) + '" style="--c:' + h(warna) + '"><span class="tl-ic">' + txIco(t, 44) + siapa + '</span>' +
     '<span class="tl-m"><b>' + h(judul) + '</b>' + (tags ? '<span class="tl-tags">' + tags + '</span>' : '') +
     (cat && norm(cat) !== norm(judul) ? '<small class="tl-cat">“' + h(cat.length > 60 ? cat.slice(0, 58) + '…' : cat) + '”</small>' : '') + '</span>' +
-    '<span class="tl-r"><b class="num ' + (ar > 0 ? 'in' : ar < 0 ? 'out' : '') + '">' + (ar > 0 ? '+' : ar < 0 ? '−' : '') + rp(t.jumlah) + '</b><small>' + h(dp) + '</small></span></button>';
+    '<span class="tl-r"><b class="num ' + (ar > 0 ? 'in' : ar < 0 ? 'out' : '') + '">' + (ar > 0 ? '+' : ar < 0 ? '−' : '') + rp(t.jumlah) + '</b>' + dpBaris(t) + '</span></button>';
 }
 function viewKalender(a){
   var P = periodeAng(a, S.month + '-01'), t0 = today(), set = hariCatat(a);
