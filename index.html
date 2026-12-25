@@ -142,6 +142,53 @@ select.inp{background-image:linear-gradient(45deg,transparent 50%,var(--muted) 5
 .tgs-r em{display:inline-block;font-style:normal;font-size:12.5px;font-weight:700;margin-top:4px;padding:3px 10px;border-radius:99px;background:rgba(0,0,0,.42)}
 .tgs-r em.dekat{background:#F2A93B;color:#2B1B00}.tgs-r em.telat{background:#fff;color:#D23A2E}.tgs-r em.ok{background:rgba(255,255,255,.18)}
 .tgw-add{display:block;width:100%;margin-top:14px;padding:14px;border-radius:18px;border:1.5px dashed rgba(255,255,255,.35);color:#fff;font-weight:800;background:transparent}
+/* ---------- Tagihan: kartu / kalender / daftar ---------- */
+.tgw-top{gap:10px}
+.tgp{display:flex;align-items:center;gap:1px;background:var(--card);color:var(--ink);border-radius:99px;padding:4px 5px 4px 14px;box-shadow:var(--sh)}
+.tgp-b{padding-right:9px;margin-right:3px;border-right:1px solid var(--line);text-align:right;line-height:1.2}.tgp-b b{display:block;font-size:13px;white-space:nowrap}.tgp-b small{display:block;line-height:1.25;font-size:11px;color:var(--muted);white-space:nowrap}
+.tgp button{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;color:var(--muted);background:none;box-shadow:none;border:0;padding:0;margin:0}
+.tgp button svg{width:19px;height:19px}.tgp button.on{background:color-mix(in srgb,var(--ink) 13%,transparent);color:var(--ink)}
+.tgt{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;margin:18px 2px 14px}
+.tgt span{font-size:13.5px}.tgt div>b{display:block;font-size:31px;letter-spacing:-.04em;line-height:1.2;margin-top:2px}
+.tgt span em{font-style:normal;font-weight:700;font-size:12px;margin-left:8px;padding:3px 9px;border-radius:99px;background:#F6E3BE;color:#6E4A08}
+.tgt.tengah{flex-direction:column;align-items:center;gap:2px;margin:20px 0 16px}.tgt.tengah>b{font-size:39px;letter-spacing:-.045em;line-height:1.15}.tgt.tengah span{font-size:15px;opacity:1}.tgt.tengah small{font-size:12.5px;opacity:.7}
+.tgn{display:flex;gap:7px;flex:none;opacity:1!important}.tgn button{width:38px;height:38px;border-radius:13px;background:var(--card);color:var(--ink);box-shadow:var(--sh);font-size:21px;line-height:1;display:grid;place-items:center;padding:0 0 3px;border:0}
+.tgk{background:var(--card);color:var(--ink);border-radius:20px;overflow:hidden;box-shadow:var(--sh);margin-bottom:14px}
+.tgk-a{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:13px 14px;background:color-mix(in srgb,#E9A23B 13%,var(--card));color:inherit;border:0}
+.tgk-a.beres{background:color-mix(in srgb,#1E8A4C 12%,var(--card))}
+.tgk-m{flex:1;min-width:0}.tgk-m b,.tgk-m small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tgk-m b{font-size:15.5px}.tgk-m small{font-size:12.5px;color:var(--muted)}
+.tgk-r{text-align:right;flex:none}.tgk-r b{display:block;font-size:15.5px}.tgk-r small{font-size:12px;font-weight:700}
+.tgk small.out,.tgl small.out{color:#C8372B!important;font-weight:700}
+[data-tema=gelap] .tgk small.out,[data-tema=gelap] .tgl small.out{color:#FF9C8C!important}
+.tgk-b{display:flex;align-items:center;gap:8px;width:100%;padding:12px 14px;background:none;color:inherit;border:0;font-size:13.5px;border-top:1px solid var(--line)}.tgk-b span{flex:1;text-align:left;color:var(--muted)}.tgk-b b{color:#1E8A4C;font-size:13.5px}[data-tema=gelap] .tgk-b b{color:#6FD39A}
+.tgk-b i{font-style:normal;font-size:17px;line-height:1;margin-top:-7px;color:var(--muted)}.tgk-b i.up{transform:rotate(180deg);margin-top:7px}
+.tgk-c{padding:0 14px 12px}.tgk-bar{height:7px;border-radius:9px;background:var(--line);overflow:hidden;margin-bottom:8px}.tgk-bar i{display:block;height:100%;border-radius:9px;background:#1E8A4C}
+.tgf{display:flex;gap:8px;overflow-x:auto;margin:0 -16px 6px;padding:2px 16px 10px;scrollbar-width:none}.tgf::-webkit-scrollbar{display:none}
+.tgf button{flex:none;padding:9px 15px;border-radius:99px;background:var(--card);color:var(--muted);font-weight:700;font-size:13.5px;box-shadow:var(--sh);border:0}.tgf button.on{background:#111;color:#fff}[data-tema=gelap] .tgf button.on{background:#fff;color:#111}
+.tgl-ic{flex:none;width:44px;height:44px;border-radius:13px;overflow:hidden;display:grid;place-items:center;position:relative}.tgl-ic.br{background:#fff;box-shadow:0 0 0 .5px rgba(0,0,0,.12),0 2px 6px rgba(0,0,0,.14)}.tgl-ic img{width:100%;height:100%;object-fit:cover;display:block}.tgl-ic .ic{width:100%!important;height:100%!important;border-radius:13px;margin:0}
+.tgl{background:var(--card);color:var(--ink);border-radius:20px;box-shadow:var(--sh);overflow:hidden}
+.tgl-h{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:14px;font-size:15px;font-weight:800}.tgl-h small{font-size:12.5px;color:var(--muted);font-weight:600}.tgl-h button{font-size:12.5px;font-weight:700;padding:7px 12px;border-radius:99px;background:color-mix(in srgb,var(--ink) 7%,transparent);color:var(--ink);border:0}
+.tgl-r{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:12px 14px;background:none;color:inherit;border:0;border-top:1px solid var(--line)}
+.tgl-r.kini{background:color-mix(in srgb,#E9A23B 10%,transparent)}.tgl-r.lunas .tgl-ic,.tgl-r.lunas .tgl-m,.tgl-r.lunas .tgl-n b{opacity:.5}
+.tgl-m{flex:1;min-width:0}.tgl-m>b{display:block;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tgl-s{white-space:nowrap;display:flex;align-items:center;gap:7px;font-size:12.5px;color:var(--muted);margin-top:4px}.tgl-s .dp-mini.lg{width:41px;height:17px;border-radius:5px}
+.tgl-n{text-align:right;flex:none}.tgl-n b{display:block;font-size:15px}.tgl-n small{display:block;font-size:12px;color:var(--muted);margin-top:4px}.tgl-n small.ok{color:#1E8A4C;font-weight:700}[data-tema=gelap] .tgl-n small.ok{color:#6FD39A}
+.tgc{position:relative;background:var(--card);color:var(--ink);border-radius:22px;padding:24px 10px 12px;margin:28px 0 22px;box-shadow:0 4px 0 -1px color-mix(in srgb,var(--card) 90%,#000),0 5px 0 -1px rgba(0,0,0,.10),0 9px 0 -4px color-mix(in srgb,var(--card) 84%,#000),0 18px 30px -8px rgba(0,0,0,.28)}
+.tgc-ring{position:absolute;left:26px;right:26px;top:-11px;display:flex;justify-content:space-between}.tgc-ring i{width:8px;height:25px;border-radius:5px;background:linear-gradient(90deg,#6f7274,#f4f5f5 42%,#a9acae 62%,#5d6062);box-shadow:0 2px 3px rgba(0,0,0,.35),0 13px 0 -1px transparent}
+.tgc-h{display:flex;align-items:center;gap:8px;padding:0 4px 8px}.tgc-h h3{flex:1;font-size:18px;letter-spacing:-.02em;margin:0}.tgc-h h3 span{font-weight:400;opacity:.65}.tgc-h .tgn{gap:0}.tgc-h .tgn button{box-shadow:none;background:none}
+.tgc-rp{padding:8px 12px;border-radius:11px;font-size:13px;font-weight:800;background:color-mix(in srgb,var(--ink) 7%,transparent);color:var(--muted);border:0}.tgc-rp.on{background:var(--ink);color:var(--card)}
+.tgc-g{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));row-gap:4px;justify-items:center}.tgc-w{font-size:12px;color:var(--muted);padding:4px 0 6px}
+.tgc-d{position:relative;width:44px;max-width:100%;height:48px;display:grid;place-items:center;border-radius:13px;background:none;border:0;padding:0;color:inherit}.tgc-d>b{font-size:14.5px;font-weight:700}
+.tgc-d.luar{opacity:.3}.tgc-d.kini{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--ink) 35%,transparent)}.tgc-d.pilih{background:color-mix(in srgb,var(--ink) 14%,transparent)}
+.tgc-d .tgl-ic{width:33px;height:33px;border-radius:10px;margin:-7px 0 0 -5px}.tgc-d .tgl-ic .ic{border-radius:10px}
+.tgc-d.banyak:before{content:"";position:absolute;left:8px;top:3px;width:31px;height:31px;border-radius:10px;background:color-mix(in srgb,var(--ink) 20%,var(--card));transform:rotate(9deg)}
+.tgc-d.isi>b{position:absolute;right:0;bottom:1px;font-size:12px;line-height:1;padding:2px 4px;border-radius:7px;background:var(--card)}.tgc-d.isi>b.rp{font-size:10px;right:50%;transform:translateX(50%);bottom:-1px;white-space:nowrap}
+.tgc-d em{position:absolute;left:-1px;top:-1px;font-style:normal;font-size:10px;font-weight:800;padding:2px 5px;border-radius:99px;background:#111;color:#fff;line-height:1.1}
+.tgc-d i{position:absolute;font-style:normal;left:1px;bottom:7px;width:9px;height:9px;border-radius:50%;box-shadow:0 0 0 2px var(--card)}.tgc-d i.telat{background:#D8402F}.tgc-d i.nanti{background:#2F6FDE}.tgc-d i.ok{width:15px;height:15px;background:#1E8A4C;color:#fff;font-size:9.5px;font-weight:900;display:grid;place-items:center;bottom:5px;left:-1px}
+.tgc-d:has(b.rp) i{left:auto!important;right:3px;bottom:auto!important;top:0}
+.tgb{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--card);color:var(--ink);border-radius:20px;padding:13px 15px;margin-bottom:14px;box-shadow:var(--sh);border:0}
+.tgb-s{flex:none;width:46px;height:28px;border-radius:99px;background:color-mix(in srgb,var(--ink) 20%,transparent);padding:3px;transition:background .2s}.tgb-s i{display:block;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .2s}.tgb-s.on{background:#1E8A4C}.tgb-s.on i{transform:translateX(18px)}
+.tgb-i{background:var(--card);color:var(--ink);border-radius:20px;padding:11px 15px;margin:-6px 0 14px;box-shadow:var(--sh)}.tgb-i .jml{border-top:1px solid var(--line);margin-top:5px;padding-top:8px}.tgb-i .jml span{color:inherit;font-weight:700}
+@media (max-width:374px){.tgw-top h2{font-size:23px}.tgp{padding-left:10px}.tgp button{width:32px;height:32px}.tgp-b{padding-right:6px}}
 .tgw-kosong{text-align:center;opacity:.75;padding:30px 10px;line-height:1.6}
 .tgd{border-radius:20px;padding:18px;color:#fff;margin-bottom:12px}.tgd small{font-size:11px;font-weight:800;letter-spacing:1.2px;opacity:.85}.tgd b{display:block;font-size:28px;margin:2px 0 4px}.tgd span{font-size:13.5px;font-weight:600;opacity:.92}
 .tg-hero{display:flex;justify-content:space-between;align-items:center;background:var(--card);border-radius:20px;padding:14px 16px;box-shadow:var(--sh);margin-bottom:12px}
@@ -2917,24 +2964,102 @@ function daftarTagihanBulan(m){
     return {tg:tg, due:due, lunas:lun, sel:selisihHari(t0, due), nom: lun && (tg.bayar || {})[m] ? Number(tg.bayar[m]) : tg.kredit && D[tg.kredit] ? tagihanKredit(tg.kredit, m) : Number(tg.nominal) || 0};
   }).sort(function(x, y){ return (x.lunas ? 1 : 0) - (y.lunas ? 1 : 0) || (x.due < y.due ? -1 : x.due > y.due ? 1 : 0); });
 }
-function viewTagihan(){
-  var m = S.month, xs = daftarTagihanBulan(m);
-  var tot = xs.reduce(function(a, x){ return a + x.nom; }, 0), lun = xs.reduce(function(a, x){ return a + (x.lunas ? x.nom : 0); }, 0), sisa = tot - lun;
-  var pr = tot ? (lun >= tot ? 100 : Math.min(99, Math.round(lun / tot * 100))) : 0;
-  var sem = function(v){ return S.hide ? 'Rp ••••••' : rp(v); };
-  var html = '<div class="tgw"><div class="tgw-top"><h2>Tagihan</h2>' + monthNav() + '</div>' + segKerjain() +
-    '<div class="tgw-sum"><div class="tgw-l">Sisa tagihan</div><div class="tgw-big"><b class="num">' + sem(sisa) + '</b>' + (tot ? '<span class="tgw-chip">' + pr + '% lunas</span>' : '') + eyeBtn() + '</div>' +
-      '<div class="tgw-rw"><span>Total</span><b class="num">' + sem(tot) + '</b></div><div class="tgw-rw"><span>Lunas</span><b class="num">' + sem(lun) + '</b></div></div>';
-  if (!xs.length) html += '<div class="tgw-kosong">Belum ada tagihan rutin.<br>Tambahkan listrik, kuota, langganan, cicilan…</div>';
-  html += '<div class="tgs">' + xs.map(function(x){
+function semTg(v){ return S.hide ? 'Rp ••••••' : rp(v); }
+function tglTg(d){ return (+d.slice(8, 10)) + ' ' + BLN[+d.slice(5, 7) - 1]; }
+function lblTg(x){ return x.lunas ? 'Lunas' : x.sel < 0 ? 'Telat ' + (-x.sel) + ' hari' : x.sel === 0 ? 'Hari ini' : x.sel === 1 ? 'Besok' : x.sel + ' hari lagi'; }
+function tgPendekBln(m){ return BLN[+m.slice(5, 7) - 1] + ' ' + m.slice(0, 4); }
+function logoTg(tg){
+  var kb = kartuTg(tg);
+  return '<span class="tgl-ic' + (kb ? ' br' : '') + '">' + (kb ? '<img src="tagihan/logo/' + kb + '.jpg" alt="">' : SB[tg.sub] ? subIco(tg.sub, 44) : ico({icon:'receipt'}, 44)) + '</span>';
+}
+var TG_SVG = {tumpuk:'<path d="M12 3 3 8l9 5 9-5-9-5Z"/><path d="m3 12 9 5 9-5"/><path d="m3 16 9 5 9-5"/>',
+  kalender:'<rect x="4" y="5" width="16" height="16" rx="3"/><path d="M8 3v4M16 3v4M4 10h16"/>',
+  daftar:'<path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/>'};
+function tgKepala(m, n, v){
+  return '<div class="tgw-top"><h2>Tagihan</h2><div class="tgp"><div class="tgp-b"><b>' + tgPendekBln(m) + '</b><small>' + n + ' tagihan</small></div>' + eyeBtn() +
+    [['tumpuk','Kartu'],['kalender','Kalender'],['daftar','Daftar']].map(function(o){
+      return '<button class="' + (v === o[0] ? 'on' : '') + '" data-act="tg-lihat" data-v="' + o[0] + '" aria-label="' + o[1] + '"' + (v === o[0] ? ' aria-pressed="true"' : '') + '><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' + TG_SVG[o[0]] + '</svg></button>'; }).join('') + '</div></div>';
+}
+function tgPanah(){ return '<span class="tgn"><button data-act="bulan" data-v="-1" aria-label="Bulan sebelumnya">‹</button><button data-act="bulan" data-v="1" aria-label="Bulan berikutnya">›</button></span>'; }
+function tgDekatKartu(xs, tot, lun, pr){
+  var blm = xs.filter(function(x){ return !x.lunas; }), telat = blm.filter(function(x){ return x.sel < 0; }).length, nLun = xs.length - blm.length;
+  var x = blm.filter(function(y){ return y.sel >= 0; })[0] || blm[0];
+  var html = '<div class="tgk">';
+  html += x ? '<button class="tgk-a" data-act="tgh-buka" data-id="' + h(x.tg.id) + '">' + logoTg(x.tg) + '<span class="tgk-m"><small class="' + (x.sel < 0 ? 'out' : '') + '">' + lblTg(x) + ' · ' + h(tglTg(x.due)) + '</small><b>' + h(x.tg.nama) + '</b></span><span class="tgk-r"><b class="num">' + (x.nom ? semTg(x.nom) : '—') + '</b>' + (telat ? '<small class="out">' + telat + ' terlambat</small>' : '') + '</span></button>'
+    : '<div class="tgk-a beres"><span class="tgk-m"><b>Semua tagihan lunas 🎉</b><small>Tinggal tunggu bulan depan.</small></span></div>';
+  html += '<button class="tgk-b" data-act="tg-ringkas" aria-expanded="' + !!S.tgRing + '"><span>Lihat ringkasan</span><b>' + nLun + '/' + xs.length + ' lunas' + (tot ? ' (' + pr + '%)' : '') + '</b><i class="' + (S.tgRing ? 'up' : '') + '">⌄</i></button>';
+  if (S.tgRing) html += '<div class="tgk-c"><div class="tgk-bar"><i style="width:' + pr + '%"></i></div><div class="tgw-rw"><span>Total</span><b class="num">' + semTg(tot) + '</b></div><div class="tgw-rw"><span>Sudah lunas</span><b class="num">' + semTg(lun) + '</b></div><div class="tgw-rw"><span>Belum dibayar</span><b class="num">' + semTg(tot - lun) + '</b></div></div>';
+  return html + '</div>';
+}
+function tgSaring(xs){
+  var n = xs.filter(function(x){ return x.lunas; }).length, f = S.tgf || 'semua';
+  return '<div class="tgf">' + [['semua','Semua',xs.length],['belum','Belum bayar',xs.length - n],['lunas','Lunas',n]].map(function(o){
+    return '<button class="' + (f === o[0] ? 'on' : '') + '" data-act="tg-saring" data-v="' + o[0] + '">' + o[1] + ' (' + o[2] + ')</button>'; }).join('') + '</div>';
+}
+function tgBaris(x){
+  var tg = x.tg, d = D[tg.dompet];
+  return '<button class="tgl-r' + (x.lunas ? ' lunas' : '') + (!x.lunas && x.sel === 0 ? ' kini' : '') + '" data-act="tgh-buka" data-id="' + h(tg.id) + '">' + logoTg(tg) +
+    '<span class="tgl-m"><b>' + h(tg.nama) + '</b><span class="tgl-s">Tiap bulan' + (d ? ' ' + dpMini(d) : '') + '</span></span>' +
+    '<span class="tgl-n"><b class="num">' + (x.nom ? semTg(x.nom) : '—') + '</b><small class="' + (x.lunas ? 'ok' : x.sel < 0 ? 'out' : '') + '">' + (x.lunas ? '✓ Lunas ' + h(tglTg(x.lunas)) : h(tglTg(x.due)) + ' · ' + lblTg(x)) + '</small></span></button>';
+}
+function tgDaftar(xs, judul, kanan){
+  return '<div class="tgl"><div class="tgl-h"><span>' + judul + '</span>' + kanan + '</div>' + xs.map(tgBaris).join('') + '</div>';
+}
+function tgKalender(m){
+  var per = {}, t0 = today();
+  [shiftM(m, -1), m, shiftM(m, 1)].forEach(function(mm){ daftarTagihanBulan(mm).forEach(function(x){ (per[x.due] = per[x.due] || []).push(x); }); });
+  var awal = m + '-01', lead = (tglObj(awal).getDay() + 6) % 7, n = Math.ceil((lead + daysIn(m)) / 7) * 7, html = '';
+  for (var i = 0; i < n; i++) {
+    var d = geserTgl(awal, i - lead), xs = per[d] || [], luar = ym(d) !== m, no = +d.slice(8, 10);
+    var cls = 'tgc-d' + (luar ? ' luar' : '') + (d === t0 ? ' kini' : '') + (d === S.tgTgl ? ' pilih' : '') + (xs.length ? ' isi' : '');
+    if (!xs.length) { html += '<span class="' + cls + '"><b>' + no + '</b></span>'; continue; }
+    var blm = xs.filter(function(x){ return !x.lunas; }), st = !blm.length ? 'ok' : blm[0].sel < 0 ? 'telat' : 'nanti', x = blm[0] || xs[0];
+    var jml = xs.reduce(function(q, y){ return q + y.nom; }, 0);
+    html += '<button class="' + cls + (xs.length > 1 ? ' banyak' : '') + '"' + (luar ? ' disabled' : ' data-act="tg-tanggal" data-v="' + d + '"') + ' aria-label="' + h(tglTg(d) + ': ' + xs.map(function(y){ return y.tg.nama + (y.lunas ? ' lunas' : ''); }).join(', ')) + '">' + logoTg(x.tg) +
+      (xs.length > 1 ? '<em>+' + (xs.length - 1) + '</em>' : '') + (luar ? '' : st === 'ok' ? '<i class="ok">✓</i>' : '<i class="' + st + '"></i>') +
+      '<b' + (S.tgRp && !luar ? ' class="rp"' : '') + '>' + (S.tgRp && !luar ? (S.hide ? '•••' : jml ? singkat(jml).replace('Rp', '') : '—') : no) + '</b></button>';
+  }
+  var ring = ''; for (var r = 0; r < 11; r++) ring += '<i></i>';
+  return '<div class="tgc"><div class="tgc-ring" aria-hidden="true">' + ring + '</div><div class="tgc-h"><h3>' + BULAN[+m.slice(5, 7) - 1] + ' <span>' + m.slice(0, 4) + '</span></h3><button class="tgc-rp' + (S.tgRp ? ' on' : '') + '" data-act="tg-rp" aria-label="Tampilkan nominal">Rp</button>' + tgPanah() + '</div>' +
+    '<div class="tgc-g">' + ['Sen','Sel','Rab','Kam','Jum','Sab','Min'].map(function(q){ return '<span class="tgc-w">' + q + '</span>'; }).join('') + html + '</div></div>';
+}
+function tgBelanja(m, xs){
+  var on = !!S.tgBel, html = '<button class="tgb" data-act="tg-belanja" role="switch" aria-checked="' + on + '"><span class="tgk-m"><b>Sertakan belanja lain</b><small>Perkiraan total keluar bulan ini</small></span><span class="tgb-s' + (on ? ' on' : '') + '"><i></i></span></button>';
+  if (!on) return html;
+  var bel = S.tx.reduce(function(q, t){ return q + (t.jenis === 'Pengeluaran' && ym(t.tanggal) === m && terkait(t, S.me) && arahTx(t, S.me) < 0 ? t.jumlah : 0); }, 0);
+  // utang paylater tidak dihitung lagi: belanjanya sudah tercatat saat beli
+  var sisa = xs.reduce(function(q, x){ return q + (x.lunas || x.tg.kredit ? 0 : x.nom); }, 0);
+  return html + '<div class="tgb-i"><div class="tgw-rw"><span>Sudah keluar (semua catatan)</span><b class="num">' + semTg(bel) + '</b></div><div class="tgw-rw"><span>Tagihan belum dibayar</span><b class="num">' + semTg(sisa) + '</b></div><div class="tgw-rw jml"><span>Perkiraan total</span><b class="num">' + semTg(bel + sisa) + '</b></div></div>';
+}
+function tgTumpuk(xs){
+  return '<div class="tgs">' + xs.map(function(x){
     var tg = x.tg, w = warnaTg(tg), kb = kartuTg(tg), kus = tg.kartu && S.ikon[tg.kartu] ? S.ikon[tg.kartu] : '', gb = kus || (kb ? 'tagihan/latar/' + kb + '.jpg' : '');
     var bg = kus ? 'background:' + w + ' url(' + gb + ') left top/cover no-repeat' : gb ? 'background:' + w + ' url(' + gb + ') center/cover no-repeat' : 'background:linear-gradient(115deg,' + w + ' 0%,' + w + ' 45%,' + gelapkan(w) + ' 120%)';
     var lbl = x.lunas ? 'Lunas' : x.sel < 0 ? 'Telat ' + (-x.sel) + ' hari' : x.sel === 0 ? 'Hari ini' : x.sel === 1 ? 'Besok' : x.sel + ' hari lagi';
     var cls = x.lunas ? 'ok' : x.sel < 0 ? 'telat' : x.sel <= 3 ? 'dekat' : '';
     return '<button class="tgs-i' + (x.lunas ? ' lunas' : '') + (kus ? ' gbr' : kb ? ' lg' : '') + (kb === 'im3' ? ' terang' : '') + '" data-act="tgh-buka" data-id="' + h(tg.id) + '" style="' + bg + '"><span class="tgs-ic">' + (kus ? '' : kb ? '<img src="tagihan/logo/' + kb + '.jpg" alt="">' : SB[tg.sub] ? subIco(tg.sub, 40) : ico({icon:'receipt'}, 40)) + '</span>' +
-      '<span class="tgs-m"><b>' + h(tg.nama) + '</b><small>' + h(katTg(tg)) + '</small></span><span class="tgs-r"><b class="num">' + (x.nom ? sem(x.nom) : '—') + '</b><em class="' + cls + '">' + lbl + '</em></span></button>';
-  }).join('') + '</div><button class="tgw-add" data-act="tagihan-baru">+ Tambah tagihan</button></div>';
-  return html;
+      '<span class="tgs-m"><b>' + h(tg.nama) + '</b><small>' + h(katTg(tg)) + '</small></span><span class="tgs-r"><b class="num">' + (x.nom ? semTg(x.nom) : '—') + '</b><em class="' + cls + '">' + lbl + '</em></span></button>';
+  }).join('') + '</div>';
+}
+function viewTagihan(){
+  var m = S.month, xs = daftarTagihanBulan(m), v = (S.ui || {}).tgv || 'tumpuk';
+  var tot = xs.reduce(function(a, x){ return a + x.nom; }, 0), lun = xs.reduce(function(a, x){ return a + (x.lunas ? x.nom : 0); }, 0), sisa = tot - lun;
+  var pr = tot ? (lun >= tot ? 100 : Math.min(99, Math.round(lun / tot * 100))) : 0, nL = xs.filter(function(x){ return x.lunas; }).length;
+  var html = '<div class="tgw v-' + v + '">' + tgKepala(m, xs.length, v);
+  if (v === 'kalender') html += '<div class="tgt tengah"><b class="num">' + semTg(sisa) + '</b><span>Sisa tagihan · ' + BULAN[+m.slice(5, 7) - 1] + '</span><small>' + nL + '/' + xs.length + ' lunas · Total ' + semTg(tot) + '</small></div>';
+  else html += '<div class="tgt"><div><span>Total bulan ini' + (sisa > 0 ? '<em>Sisa ' + (S.hide ? '•••' : singkat(sisa)) + '</em>' : '') + '</span><b class="num">' + semTg(tot) + '</b></div>' + tgPanah() + '</div>';
+  if (xs.length) html += tgDekatKartu(xs, tot, lun, pr);
+  else html += '<div class="tgw-kosong">Belum ada tagihan rutin.<br>Tambahkan listrik, kuota, langganan, cicilan…</div>';
+  if (v === 'kalender') {
+    var pilih = S.tgTgl && ym(S.tgTgl) === m ? S.tgTgl : '', ys = pilih ? xs.filter(function(x){ return x.due === pilih; }) : xs.slice();
+    if (S.tgUrut === 'nominal') ys.sort(function(x, y){ return (x.lunas ? 1 : 0) - (y.lunas ? 1 : 0) || y.nom - x.nom; });
+    html += tgKalender(m) + (xs.length ? tgBelanja(m, xs) : '');
+    if (ys.length) html += tgDaftar(ys, pilih ? 'Tagihan ' + h(tglTg(pilih)) : 'Jadwal tagihan', pilih ? '<button data-act="tg-tanggal" data-v="' + pilih + '">Lihat semua</button>' : '<button data-act="tg-urut">Urut: ' + (S.tgUrut === 'nominal' ? 'Nominal' : 'Jatuh tempo') + '</button>');
+  } else if (xs.length) {
+    var f = S.tgf || 'semua', zs = xs.filter(function(x){ return f === 'semua' || (f === 'lunas') === !!x.lunas; });
+    html += tgSaring(xs) + (!zs.length ? '<div class="tgw-kosong">' + (f === 'lunas' ? 'Belum ada yang lunas bulan ini.' : 'Tidak ada yang belum dibayar 🎉') + '</div>' : v === 'daftar' ? tgDaftar(zs, 'Tagihan rutin', '<small>' + tgPendekBln(m) + ' · ' + zs.length + '</small>') : tgTumpuk(zs));
+  }
+  return html + '<button class="tgw-add" data-act="tagihan-baru">+ Tambah tagihan</button></div>';
 }
 function segKerjain(){ return ''; }
 function bukaTagihanDetail(id){
@@ -5050,6 +5175,13 @@ document.addEventListener('click', function(e){
     case 'tg-tab': S.tgTab = v; render(); break;
     case 'tagihan-kelola': tutup(); S.kjTab = 'tagihan'; S.view = 'tugas'; render(); window.scrollTo(0, 0); break;
     case 'kj-tab': S.kjTab = v; render(); window.scrollTo(0, 0); break;
+    case 'tg-lihat': S.ui.tgv = v; simpanUI(); render(); window.scrollTo(0, 0); break;
+    case 'tg-saring': S.tgf = v; render(); break;
+    case 'tg-ringkas': S.tgRing = !S.tgRing; render(); break;
+    case 'tg-rp': S.tgRp = !S.tgRp; render(); break;
+    case 'tg-belanja': S.tgBel = !S.tgBel; render(); break;
+    case 'tg-urut': S.tgUrut = S.tgUrut === 'nominal' ? '' : 'nominal'; render(); break;
+    case 'tg-tanggal': S.tgTgl = S.tgTgl === v ? '' : v; render(); break;
     case 'tgh-buka': bukaTagihanDetail(id); break;
     case 'tagihan-baru': formTagihan(); break;
     case 'tagihan-edit': formTagihan(id); break;

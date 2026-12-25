@@ -1,5 +1,5 @@
 /* catetin.id — service worker: simpan tampilan aplikasi supaya cepat & bisa dibuka tanpa sinyal */
-const VERSI = 'catetin-v71';
+const VERSI = 'catetin-v72';
 const SHELL = ['./', './index.html', './config.js', './manifest.json', './icon-192.png', './icon-512.png', './apple-touch-icon.png', './tema/kulit.webp', './tema/logam.webp', './tema/kertas.webp', './tema/gilos.svg', './kartu/mini/bibit.jpg', './kartu/mini/bni-k1.jpg', './kartu/mini/bni.jpg', './kartu/mini/bri.jpg', './kartu/mini/emas.jpg', './kartu/mini/jago.jpg', './kartu/mini/kaltim.jpg', './kartu/mini/mandiri.jpg', './kartu/mini/shopee.jpg', './kartu/mini/spaylater.jpg', './kartu/mini/tunai.jpg', './laporan.js'];
 
 self.addEventListener('install', e => {
