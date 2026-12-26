@@ -1,6 +1,6 @@
 /* catetin.id — service worker: simpan tampilan aplikasi supaya cepat & bisa dibuka tanpa sinyal */
-const VERSI = 'catetin-v76';
-const SHELL = ['./', './index.html', './config.js', './manifest.json', './icon-192.png', './icon-512.png', './apple-touch-icon.png', './tema/kulit.webp', './tema/logam.webp', './tema/kertas.webp', './tema/gilos.svg', './kartu/mini/bibit.jpg', './kartu/mini/bni-k1.jpg', './kartu/mini/bni.jpg', './kartu/mini/bri.jpg', './kartu/mini/emas.jpg', './kartu/mini/jago.jpg', './kartu/mini/kaltim.jpg', './kartu/mini/mandiri.jpg', './kartu/mini/shopee.jpg', './kartu/mini/spaylater.jpg', './kartu/mini/tunai.jpg', './laporan.js', './pintasan/catat-180.png', './pintasan/keluar-192.png', './pintasan/scan-192.png', './pintasan/chat-192.png'];
+const VERSI = 'catetin-v77';
+const SHELL = ['./', './index.html', './config.js', './manifest.json', './icon-192.png?v=77', './icon-512.png?v=77', './apple-touch-icon.png?v=77', './tema/kulit.webp', './tema/logam.webp', './tema/kertas.webp', './tema/gilos.svg', './kartu/mini/bibit.jpg', './kartu/mini/bni-k1.jpg', './kartu/mini/bni.jpg', './kartu/mini/bri.jpg', './kartu/mini/emas.jpg', './kartu/mini/jago.jpg', './kartu/mini/kaltim.jpg', './kartu/mini/mandiri.jpg', './kartu/mini/shopee.jpg', './kartu/mini/spaylater.jpg', './kartu/mini/tunai.jpg', './laporan.js', './pintasan/catat-180.png', './pintasan/keluar-192.png', './pintasan/scan-192.png', './pintasan/chat-192.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSI).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
