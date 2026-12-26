@@ -2134,6 +2134,7 @@ function terimaAwal(d, dariCache){
    ?buka=keluar|scan|chat : pintasan Android (sekali jalan)
    ?ikon=catat            : ikon kedua di iPhone, form terbuka tiap kali ikonnya dibuka
    S.ui.langsung          : sakelar di Aturin; di iPhone tiap ikon punya simpanan sendiri, jadi hanya berlaku di ikon itu */
+var VERSI_APP = 75; // samakan dengan VERSI di sw.js
 var IKON_CATAT = /[?&]ikon=catat\b/.test(location.search);
 function langsungCatat(){ return IKON_CATAT || !!S.ui.langsung; }
 var BUKA = (/[?&]buka=(keluar|scan|chat)\b/.exec(location.search) || [])[1] || '';
@@ -4486,7 +4487,7 @@ function viewAtur(){
     (S.url ? '<a class="row" style="color:inherit;text-decoration:none" href="' + h(S.url) + '" target="_blank" rel="noopener"><div class="mid"><div class="t">Buka Google Spreadsheet</div><div class="s">Lihat semua data dalam bentuk tabel</div></div><span class="go">↗</span></a>' : '') +
     '<button class="row" data-act="nav" data-v="laporan"><div class="mid"><div class="t">Laporan bulanan</div><div class="s">Pengeluaran per kategori & sub-kategori</div></div><span class="go">›</span></button>' +
     '<button class="row" data-act="reload"><div class="mid"><div class="t">Muat ulang data</div></div><span class="go">↻</span></button>' +
-    '<button class="row" data-act="keluar"><div class="mid"><div class="t out">Keluar</div><div class="s">Kata sandi diminta lagi di HP ini</div></div></button></div>';
+    '<button class="row" data-act="keluar"><div class="mid"><div class="t out">Keluar</div><div class="s">Kata sandi diminta lagi di HP ini</div></div></button></div><div class="hint" style="text-align:center;margin-top:12px">Versi ' + VERSI_APP + '</div>';
   return html + '</div>';
 }
 
@@ -5355,7 +5356,15 @@ document.addEventListener('visibilitychange', function(){
 muatUI(); terapkanUI(); S.heroPage = +(load('kk_hpg') || 0) || 0;
 S.hide = load('kk_hide') === '1' || !!S.ui.sembunyi;
 try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', terapkanUI); } catch(e){}
-if ('serviceWorker' in navigator && location.protocol === 'https:') { navigator.serviceWorker.register('sw.js').catch(function(){}); }
+/* versi baru: pasang sendiri, tapi jangan memuat ulang selagi ada yang diisi */
+var adaBaru = false;
+function pakaiVersiBaru(){ if (adaBaru && $('sheet').classList.contains('hidden') && S.view !== 'chat' && !$('app').classList.contains('hidden')) { adaBaru = false; location.reload(); } }
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  if (navigator.serviceWorker.controller) navigator.serviceWorker.addEventListener('controllerchange', function(){ adaBaru = true; pakaiVersiBaru(); });
+  navigator.serviceWorker.register('sw.js').then(function(reg){
+    document.addEventListener('visibilitychange', function(){ if (!document.hidden) { pakaiVersiBaru(); reg.update().catch(function(){}); } });
+  }).catch(function(){});
+}
 muatAwal();
 </script>
 </body>
