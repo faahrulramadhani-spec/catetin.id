@@ -12,6 +12,15 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
+<script>
+/* ?ikon=catat → ikon kedua di layar utama iPhone yang langsung membuka form pengeluaran */
+if (/[?&]ikon=catat\b/.test(location.search)) {
+  document.title = 'Catat';
+  document.querySelector('meta[name="apple-mobile-web-app-title"]').content = 'Catat';
+  document.querySelector('link[rel="manifest"]').href = 'manifest-catat.json';
+  document.querySelector('link[rel="apple-touch-icon"]').href = 'pintasan/catat-180.png';
+}
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Caveat:wght@600;700&display=swap" rel="stylesheet">
 <style>
@@ -1158,6 +1167,8 @@ html[data-gaya=kalem]:not([data-tema=gelap]) .tgw-add{color:#111;border-color:rg
 .tip.lupa{padding:11px 12px}.lupa-b{display:flex;flex-wrap:wrap;gap:8px;margin-top:9px}.lupa-b .mini-btn{padding:9px 14px}.lupa-b .mini-btn.t{background:var(--card);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
 html[data-gaya=kalem]:not([data-tema=gelap]) .lupa-b .mini-btn:not(.t){background:linear-gradient(180deg,#3A3A3D 0%,#1D1D1F 48%,#0E0E0F 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 4px 9px -2px rgba(0,0,0,.35)}
 html[data-gaya=kalem]:not([data-tema=gelap]) .lupa-b .mini-btn.t{background:linear-gradient(180deg,#fff,#ECEBE8);box-shadow:inset 0 1px 0 #fff,0 0 0 .5px rgba(0,0,0,.16),0 1px 2px rgba(0,0,0,.14)}
+.pasang-catat{position:fixed;left:14px;right:14px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:200;display:flex;gap:12px;align-items:center;background:#1B1B1D;color:#fff;border-radius:18px;padding:12px 14px;box-shadow:0 10px 30px rgba(0,0,0,.3)}
+.pasang-catat img{width:48px;height:48px;border-radius:12px;border:1px solid #ffffff40}.pasang-catat b{display:block}.pasang-catat span{font-size:13px;opacity:.85}
 </style>
 </head>
 <body>
@@ -2128,6 +2139,41 @@ function terimaAwal(d, dariCache){
   $('login').classList.add('hidden'); $('app').classList.remove('hidden'); pasangBack();
   if (awal || !$('sheet').classList.contains('hidden') === false) render();
   if (!dariCache) simpanSnap();
+  if (awal) jalankanPintasan();
+}
+/* ---------- pintasan layar utama ----------
+   ?buka=keluar|scan|chat : pintasan Android (sekali jalan)
+   ?ikon=catat            : ikon kedua di iPhone, form terbuka tiap kali ikonnya dibuka */
+var MODE_CATAT = /[?&]ikon=catat\b/.test(location.search);
+var BUKA = (/[?&]buka=(keluar|scan|chat)\b/.exec(location.search) || [])[1] || '';
+if (BUKA) { try { history.replaceState(null, '', location.pathname); } catch(e){} }
+var IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+function terpasang(){ return navigator.standalone === true || (window.matchMedia && matchMedia('(display-mode: standalone)').matches); }
+function bukaPintasan(v){
+  if (v === 'keluar') { S.akun = S.me; S.view = 'home'; render(); bukaTambah({jenis:'Pengeluaran'}); }
+  else if (v === 'chat') { S.view = 'chat'; render(); }
+  else if (v === 'scan') { S.view = 'chat'; render(); bot(TANYA_SCAN); }
+}
+function jalankanPintasan(){
+  if (MODE_CATAT) { if (terpasang()) bukaPintasan('keluar'); return; }
+  if (BUKA) { var v = BUKA; BUKA = ''; bukaPintasan(v); }
+}
+function bukaPanduanPintasan(){
+  var langkah = function(a){ return '<div class="card">' + a.map(function(t, i){ return '<div class="row"><b class="v" style="width:14px;flex:none">' + (i + 1) + '</b><div class="mid"><div class="t" style="white-space:normal;font-weight:600">' + t + '</div></div></div>'; }).join('') + '</div>'; };
+  if (IOS) return bukaSheet(head('Pintasan di iPhone', 'Ikon kedua bernama Catat. Sekali ketuk, form pengeluaran langsung terbuka.') +
+    '<div style="text-align:center;margin:14px 0"><img src="pintasan/catat-180.png" alt="Ikon Catat" width="76" height="76" style="border-radius:18px"></div>' +
+    '<button class="btn" data-act="salin-pintasan" style="margin-bottom:14px">Salin alamat pintasan</button>' +
+    langkah(['Buka Safari, lalu tempel alamatnya', 'Ketuk Bagikan, lalu Tambah ke Layar Utama', 'Buka ikon Catat dan masuk sekali saja']));
+  bukaSheet(head('Pintasan di Android', 'Lewat ikon catetin yang sudah ada di layar utama.') +
+    langkah(['Tekan lama ikon catetin di layar utama', 'Tahan pilihan Pengeluaran, lalu seret ke layar utama', 'Ulangi untuk Scan atau diCatetin kalau perlu']) +
+    '<div class="hint" style="margin-top:10px">Pilihannya belum muncul? Pastikan catetin dipasang lewat menu Chrome › Instal aplikasi. Pembaruan bisa butuh sampai sehari.</div>');
+}
+/* dibuka di Safari lewat alamat pintasan: tunjukkan cara memasangnya */
+function kartuPasangCatat(){
+  if (!MODE_CATAT || terpasang()) return;
+  var el = document.createElement('div'); el.className = 'pasang-catat';
+  el.innerHTML = '<img src="pintasan/catat-180.png" alt=""><div><b>Pasang ikon Catat</b><span>' + (IOS ? 'Ketuk Bagikan, lalu Tambah ke Layar Utama. Tidak perlu masuk di sini.' : 'Alamat ini khusus iPhone. Di Android, tekan lama ikon catetin.') + '</span></div>';
+  document.body.appendChild(el);
 }
 function terima(d){ S.cfg = d.cfg; S.ver = d.ver; S.tx = d.tx || []; S.ikon = d.ikon || {}; S.url = d.url || ''; var ag = d.agenda || []; S.agenda = ag.filter(function(x){ return !x.tipe; }); S.tugas = ag.filter(function(x){ return x.tipe === 'tugas'; }); S.talangan = ag.filter(function(x){ return x.tipe === 'talangan'; }); S.wish = ag.filter(function(x){ return x.tipe === 'wish'; }); S.momen = d.momen || []; S.kotak = (d.kotak || []).filter(function(k){ return !(S.kotakSudah || {})[k.id]; }); indeks(); rapikanTx(); }
 function muatUlang(diam){
@@ -2173,6 +2219,7 @@ function pasangBack(){
 }
 function warnaAtas(){ return S.view === 'home' && window.scrollY < 420 ? '#1B1B1D' : '#EFEEEC'; }
 window.addEventListener('scroll', function(){ var d = document.documentElement; if (d.getAttribute('data-gaya') !== 'kalem' || d.getAttribute('data-tema') === 'gelap') return; var m = document.querySelector('meta[name="theme-color"]'), w = warnaAtas(); if (m && m.getAttribute('content') !== w) m.setAttribute('content', w); }, {passive:true});
+var TANYA_SCAN = 'Mau scan apa?<div class="chips"><button class="chip" data-act="scan-nota">🧾 Struk atau pesanan</button><button class="chip" data-act="scan-pl">💳 Tagihan SPayLater</button></div>';
 function tutupDial(){ $('dial').classList.remove('open'); $('dial-bg').classList.add('hidden'); }
 function render(){
   simpanSnap();
@@ -4447,6 +4494,7 @@ function viewAtur(){
 
   html += '<div class="sec"><h3>Lainnya</h3></div><div class="card">' +
     '<button class="row" data-act="tampilan"><div class="mid"><div class="t">Tampilan</div><div class="s">Ukuran teks, tema gelap, kerapatan, isi beranda</div></div><span class="go">›</span></button>' +
+    '<button class="row" data-act="pintasan"><div class="mid"><div class="t">Pintasan di layar utama</div><div class="s">Catat pengeluaran dengan sekali ketuk</div></div><span class="go">›</span></button>' +
     '<button class="row" data-act="edit-akun"><div class="mid"><div class="t">Ubah akun ' + h(ak.nama) + '</div><div class="s">' + (ak.bersama ? 'Nama & warna' : 'Nama, panggilan, pengingat email, warna') + '</div></div><span class="go">›</span></button>' +
     (S.url ? '<a class="row" style="color:inherit;text-decoration:none" href="' + h(S.url) + '" target="_blank" rel="noopener"><div class="mid"><div class="t">Buka Google Spreadsheet</div><div class="s">Lihat semua data dalam bentuk tabel</div></div><span class="go">↗</span></a>' : '') +
     '<button class="row" data-act="nav" data-v="laporan"><div class="mid"><div class="t">Laporan bulanan</div><div class="s">Pengeluaran per kategori & sub-kategori</div></div><span class="go">›</span></button>' +
@@ -5075,7 +5123,7 @@ document.addEventListener('click', function(e){
     case 'pl-toggle': plToggle(Number(v)); break;
     case 'pl-hapus-item': plHapusItem(el); break;
     case 'pl-kirim': tutup(); pilihTagihanPL(); break;
-    case 'dial-go': tutupDial(); if (v === 'scan') { S.view = 'chat'; render(); bot('Mau scan apa?<div class="chips"><button class="chip" data-act="scan-nota">🧾 Struk atau pesanan</button><button class="chip" data-act="scan-pl">💳 Tagihan SPayLater</button></div>'); } else if (v === 'setor') { var bs = akunBersama(), tj = bs ? dompetAkun(bs.id)[0] : null; bukaTambah({jenis:'Transfer', tujuan: tj ? tj.id : '', target:''}); } else if (v === 'nota') { pilihNota(); } else if (v === 'plsat') { pilihTagihanPL(); } else if (v === 'chat') { S.view = 'chat'; render(); setTimeout(function(){ if ($('chat-in')) $('chat-in').focus(); }, 60); } else bukaTambah({jenis:v}); break;
+    case 'dial-go': tutupDial(); if (v === 'scan') { S.view = 'chat'; render(); bot(TANYA_SCAN); } else if (v === 'setor') { var bs = akunBersama(), tj = bs ? dompetAkun(bs.id)[0] : null; bukaTambah({jenis:'Transfer', tujuan: tj ? tj.id : '', target:''}); } else if (v === 'nota') { pilihNota(); } else if (v === 'plsat') { pilihTagihanPL(); } else if (v === 'chat') { S.view = 'chat'; render(); setTimeout(function(){ if ($('chat-in')) $('chat-in').focus(); }, 60); } else bukaTambah({jenis:v}); break;
     case 'transfer': bukaTambah({jenis:'Transfer'}); break;
     case 'setor': {
       var tg = T[id], tuj = tg ? dompetTarget(tg) : null;
@@ -5100,6 +5148,11 @@ document.addEventListener('click', function(e){
     case 'lap-mode': S.lap.mode = v; render(); break;
     case 'lap-buka': S.lap.buka[id] = !S.lap.buka[id]; render(); break;
     case 'tampilan': bukaTampilan(); break;
+    case 'pintasan': bukaPanduanPintasan(); break;
+    case 'salin-pintasan': {
+      var alamat = location.origin + location.pathname.replace(/index\.html$/, '') + '?ikon=catat';
+      (navigator.clipboard ? navigator.clipboard.writeText(alamat) : Promise.reject()).then(function(){ toast('Alamat disalin. Tempel di Safari'); }).catch(function(){ window.prompt('Salin alamat ini:', alamat); }); break;
+    }
     case 'hero-pg': { var pgEl = $('pager'); S.heroPage = +v; store('kk_hpg', v); if (pgEl) pgEl.scrollTo({left: +v * pgEl.clientWidth, behavior:'smooth'}); [].forEach.call(document.querySelectorAll('.htabs button'), function(b2, i){ b2.classList.toggle('on', i === +v); }); [].forEach.call(document.querySelectorAll('.hero .dots i'), function(b2, i){ b2.classList.toggle('on', i === +v); }); break; }
     case 'semua-dompet': bukaSemuaDompet(); break;
     case 'tampil-mode': { S.ui.tampil = S.ui.tampil || {}; var cur = S.ui.tampil[id] || (id === 'ang' ? 'daftar' : 'kotak'); S.ui.tampil[id] = cur === 'daftar' ? 'kotak' : 'daftar'; simpanUI(); render(); break; }
@@ -5302,13 +5355,20 @@ document.addEventListener('submit', function(e){
   S.tgTab = o.tanggal <= today() ? 'hari' : o.tanggal === geserTgl(today(), 1) ? 'besok' : 'nanti';
   simpanTugas(o, 'Ditambahkan' + (o.tanggal !== today() ? ' · ' + tglPendek(o.tanggal) : '')).then(function(){ setTimeout(function(){ if ($('tg-in')) $('tg-in').focus(); }, 50); });
 });
-document.addEventListener('visibilitychange', function(){ if (!document.hidden && S.cfg) muatUlang(true); });
+document.addEventListener('visibilitychange', function(){
+  if (document.hidden) { S.sembunyiSejak = Date.now(); return; }
+  if (!S.cfg) return;
+  muatUlang(true);
+  // ikon Catat: iPhone sering melanjutkan aplikasi lama, jadi form dibuka lagi kalau tidak ada yang sedang diisi
+  if (MODE_CATAT && terpasang() && Date.now() - (S.sembunyiSejak || 0) > 20000 && S.view !== 'chat' && $('sheet').classList.contains('hidden')) bukaPintasan('keluar');
+});
 
 /* ---------- mulai ---------- */
 muatUI(); terapkanUI(); S.heroPage = +(load('kk_hpg') || 0) || 0;
 S.hide = load('kk_hide') === '1' || !!S.ui.sembunyi;
 try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', terapkanUI); } catch(e){}
 if ('serviceWorker' in navigator && location.protocol === 'https:') { navigator.serviceWorker.register('sw.js').catch(function(){}); }
+kartuPasangCatat();
 muatAwal();
 </script>
 </body>

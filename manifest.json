@@ -10,8 +10,74 @@
   "background_color": "#FAF8F4",
   "theme_color": "#D9573B",
   "icons": [
-    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
-    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Catat pengeluaran",
+      "short_name": "Pengeluaran",
+      "url": "./?buka=keluar",
+      "icons": [
+        {
+          "src": "pintasan/keluar-96.png",
+          "sizes": "96x96",
+          "type": "image/png"
+        },
+        {
+          "src": "pintasan/keluar-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Scan struk",
+      "short_name": "Scan",
+      "url": "./?buka=scan",
+      "icons": [
+        {
+          "src": "pintasan/scan-96.png",
+          "sizes": "96x96",
+          "type": "image/png"
+        },
+        {
+          "src": "pintasan/scan-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Ketik di diCatetin",
+      "short_name": "diCatetin",
+      "url": "./?buka=chat",
+      "icons": [
+        {
+          "src": "pintasan/chat-96.png",
+          "sizes": "96x96",
+          "type": "image/png"
+        },
+        {
+          "src": "pintasan/chat-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    }
   ]
 }
