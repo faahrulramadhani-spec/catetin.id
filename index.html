@@ -246,6 +246,7 @@ select.inp{background-image:linear-gradient(45deg,transparent 50%,var(--muted) 5
 .dp-mini{flex:none;width:30px;height:19px;border-radius:4px;object-fit:cover;display:block;box-shadow:0 0 0 .5px rgba(0,0,0,.18),0 1px 3px rgba(0,0,0,.22)}
 .dp-mini.lg{width:53px;height:22px;border-radius:6px}
 .tl-tx:has(.tf) .tl-m b{white-space:normal}.dp-b.tf{gap:4px}.dp-b.tf .dp-mini.lg{width:41px;height:17px;border-radius:5px}
+.dp-n{display:flex;flex-direction:column;align-items:flex-end;gap:3px;min-width:0}.dp-n small{font-size:11px;line-height:1.2;font-weight:600;color:var(--muted);white-space:nowrap;max-width:96px;overflow:hidden;text-overflow:ellipsis}.dp-b.tf{align-items:flex-start}.tl-r:has(.tf){flex:none;max-width:none}.dp-b.tf .dp-n{align-items:center}.dp-b.tf .dp-n{flex:none}.dp-b.tf .dp-n small{max-width:none;font-size:10px}.dp-b.tf em{line-height:17px}
 .dp-ini{display:grid;place-items:center;color:#fff;font-size:8.5px;font-weight:800;font-style:normal}
 .tl-r small{font-size:11.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sal-now{background:var(--soft);border-radius:16px;padding:12px 14px;margin:-4px 0 4px}.sal-now small{display:block;color:var(--muted);font-size:12px;font-weight:600}.sal-now b{font-size:22px}
@@ -2137,7 +2138,7 @@ function terimaAwal(d, dariCache){
    ?buka=keluar|scan|chat : pintasan Android (sekali jalan)
    ?ikon=catat            : ikon kedua di iPhone, form terbuka tiap kali ikonnya dibuka
    S.ui.langsung          : sakelar di Aturin; di iPhone tiap ikon punya simpanan sendiri, jadi hanya berlaku di ikon itu */
-var VERSI_APP = 77; // samakan dengan VERSI di sw.js
+var VERSI_APP = 78; // samakan dengan VERSI di sw.js
 var IKON_CATAT = /[?&]ikon=catat\b/.test(location.search);
 function langsungCatat(){ return IKON_CATAT || !!S.ui.langsung; }
 var BUKA = (/[?&]buka=(keluar|scan|chat)\b/.exec(location.search) || [])[1] || '';
@@ -2248,10 +2249,11 @@ function dpMini(d){
   if (logo) g = g.replace('kartu/', 'kartu/mini/');
   return g ? '<img class="dp-mini' + (logo ? ' lg' : '') + '" src="' + h(g) + '" alt="' + h(d.nama) + '">' : '<i class="dp-mini dp-ini" style="background:' + h(d.warna || '#777') + '">' + h(d.inisial || String(d.nama || '?').charAt(0)) + '</i>';
 }
+function dpNama(d){ return d ? '<span class="dp-n">' + dpMini(d) + '<small>' + h(d.nama) + '</small></span>' : ''; }
 function dpBaris(t){
   var a = D[t.dompet], b = t.jenis === 'Transfer' ? D[t.tujuan] : null;
-  if (b) return '<span class="dp-b tf">' + dpMini(a) + '<em>→</em>' + dpMini(b) + '</span>';
-  return a ? '<span class="dp-b">' + dpMini(a) + (/^kartu\//.test(kartuGb(a)) ? '' : '<small>' + h(a.nama) + '</small>') + '</span>' : '';
+  if (b) return '<span class="dp-b tf">' + dpNama(a) + '<em>→</em>' + dpNama(b) + '</span>';
+  return a ? '<span class="dp-b">' + dpNama(a) + '</span>' : '';
 }
 function txKartu(t){
   var a = S.akun, ar = arahTx(t, a), x = SB[t.sub], warna = t.jenis === 'Transfer' ? '#5C8FB0' : x ? (x.s.warna || x.k.warna) : '#999';
