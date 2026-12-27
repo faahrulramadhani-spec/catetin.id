@@ -1,4 +1,4 @@
-/* catetin.id — laporan bulanan PDF, 2 halaman A4 (pengeluaran, lalu pemasukan dan tabungan).
+/* catetin.id — laporan bulanan PDF, 3 halaman A4: pengeluaran, pemasukan dan tabungan, lalu saran keuangan.
    PDF disusun langsung di HP (vektor, tanpa server dan tanpa pustaka luar). */
 (function(){
 'use strict';
@@ -102,7 +102,7 @@ function data(a, m, kalender){
   // pembanding hanya dipakai kalau periode lalu memang tercatat dari awal
   var awal = S.tx.reduce(function(x, t){ return punya(t) && t.tanggal < x ? t.tanggal : x; }, '9999'), utuh = awal <= geserTgl(PL.mulai, 3);
   if (!utuh) { lalu = []; outL = []; }
-  var r = {a:a, m:m, P:P, jalan:jalan, sampai:sampai, hari:hari, hariPenuh:hariPenuh, adaLalu:outL.length > 0,
+  var r = {a:a, m:m, kal:!!kalender, P:P, jalan:jalan, sampai:sampai, hari:hari, hariPenuh:hariPenuh, adaLalu:outL.length > 0,
     masuk:jml(kini, 'Pemasukan'), keluar:jml(kini, 'Pengeluaran'), nabung:tab(kini), masukL:jml(lalu, 'Pemasukan'), keluarL:jml(lalu, 'Pengeluaran'), nabungL:tab(lalu), n:out.length};
   r.sisa = r.masuk - r.keluar; r.sisaL = r.masukL - r.keluarL;
   var kel = function(xs, kunci){ var o = {}; xs.forEach(function(t){ var k = kunci(t); if (!k) return; var g = o[k] = o[k] || {k:k, v:0, n:0}; g.v += t.jumlah; g.n++; }); return Object.keys(o).map(function(k){ return o[k]; }); };
@@ -128,10 +128,22 @@ function data(a, m, kalender){
   r.masukList = urut(inn).map(function(t){ var c = String(t.catatan || '').trim(), sb = sumber(t); return {tgl:t.tanggal, nama:c || sb, sumber:sb, dompet:D[t.dompet] ? D[t.dompet].nama : '', v:t.jumlah}; });
   r.tujuan = targetMilik(a).map(function(t){ return {nama:t.nama, setor:jumlahBy(kini, function(x){ return x.jenis === 'Transfer' && x.target === t.id; }), kumpul:Math.max(0, progresTarget(t.id)), nominal:Number(t.nominal) || 0}; });
   var sal = saldoMap(); r.saldo = dompetAkun(a).map(function(d){ return {nama:d.nama, v:Math.round(sal[d.id] || 0), kredit:d.jenis === 'kredit'}; }).sort(function(x, y){ return y.v - x.v; });
-  r.sisaSaran = saranSisa(a, P);
+  r.sisaSaran = saranSisa(a, P); r.ekonom = ekonom(r, a); r.nHal = r.ekonom ? 3 : 2;
   r.kalimat = kalimat(r); r.saran = saran(r);
   return r;
 }
+/* belanja harian biasa: 30 hari terakhir tanpa tagihan, 10% hari terboros tidak ikut */
+function harianBiasa(a){
+  var t0 = today(), kn = {}; S.cfg.kantong.forEach(function(k){ kn[k.id] = k; });
+  var mulai = geserTgl(t0, -29), awal = S.tx.reduce(function(x, t){ return t.akun === a && t.tanggal < x ? t.tanggal : x; }, t0); if (awal > mulai) mulai = awal;
+  var hr = [], per = {}; S.tx.forEach(function(t){ if (t.akun === a && t.jenis === 'Pengeluaran' && t.tanggal >= mulai && t.tanggal <= t0 && !(kn[t.kantong] && tanpaHarian(kn[t.kantong]))) per[t.tanggal] = (per[t.tanggal] || 0) + t.jumlah; });
+  for (var d = mulai; d <= t0; d = geserTgl(d, 1)) hr.push(per[d] || 0);
+  hr.sort(function(x, y){ return x - y; }); hr = hr.slice(0, Math.max(1, Math.ceil(hr.length * .9)));
+  return hr.reduce(function(x, y){ return x + y; }, 0) / hr.length;
+}
+function danaDarurat(a){ return targetMilik(a).filter(function(t){ return /darurat/i.test(t.nama); })[0]; }
+/* kebutuhan sebulan: belanja harian biasa ditambah tagihan rutin */
+function butuhBulanan(a){ return Math.round(harianBiasa(a) * 30 + tagihanAkun(a).reduce(function(x, t){ return x + (t.kredit ? 0 : Number(t.nominal) || 0); }, 0)); }
 /* saran untuk uang yang ada di dompet HARI INI: yang wajib dulu, lalu belanja sampai gajian, baru sisanya dibagi.
    Jumlah semua baris selalu sama dengan uang di dompet (di luar tabungan dan investasi). */
 function saranSisa(a, P){
@@ -143,14 +155,8 @@ function saranSisa(a, P){
   var pk = periodeAng(a), nh = Math.max(1, sisaHari(pk)), smp = hariMulai(a) > 1 ? 'sampai gajian' : 'sampai akhir bulan';
   var tg = 0, nm = []; tagihanAkun(a).forEach(function(x){ if (x.kredit) return; [shiftM(ym(t0), -1), ym(t0), shiftM(ym(t0), 1)].forEach(function(m){
     var due = jatuhTempo(x, m); if ((x.lunas || {})[m] || !berlakuTg(x, m) || due > pk.akhir || due < geserTgl(t0, -20)) return; tg += Number(x.nominal) || 0; if (nm.indexOf(x.nama) < 0) nm.push(x.nama); }); });
-  // belanja harian biasa: 30 hari terakhir tanpa tagihan, 10% hari terboros tidak ikut
-  var kn = {}; S.cfg.kantong.forEach(function(k){ kn[k.id] = k; });
-  var mulai = geserTgl(t0, -29), awal = S.tx.reduce(function(x, t){ return t.akun === a && t.tanggal < x ? t.tanggal : x; }, t0); if (awal > mulai) mulai = awal;
-  var hr = [], per = {}; S.tx.forEach(function(t){ if (t.akun === a && t.jenis === 'Pengeluaran' && t.tanggal >= mulai && t.tanggal <= t0 && !(kn[t.kantong] && tanpaHarian(kn[t.kantong]))) per[t.tanggal] = (per[t.tanggal] || 0) + t.jumlah; });
-  for (var d = mulai; d <= t0; d = geserTgl(d, 1)) hr.push(per[d] || 0);
-  hr.sort(function(x, y){ return x - y; }); hr = hr.slice(0, Math.max(1, Math.ceil(hr.length * .9)));
-  var biasa = hr.reduce(function(x, y){ return x + y; }, 0) / hr.length, butuh = Math.ceil(biasa * nh / 1e4) * 1e4;
-  var b = [], sisa = kas; if (utang) b.push(['Lunasi paylater', utang, 'supaya tidak menumpuk ke bulan depan']);
+  var biasa = harianBiasa(a), butuh = Math.ceil(biasa * nh / 1e4) * 1e4;
+  var b = [], sisa = kas; if (utang) b.push(['Lunasi paylater', utang, 'dahulukan utang supaya tidak kena bunga atau denda']);
   if (tg) b.push(['Sisihkan untuk tagihan', tg, nm.slice(0, 3).join(', ') + (nm.length > 3 ? ', dan lainnya' : '') + ' ' + smp]);
   sisa -= utang + tg;
   if (sisa < 0) return {kas:kas, aman:0, baris:b, judul:'Uang di dompetmu ' + duit(kas) + ', kurang ' + duit(-sisa) + ' untuk utang dan tagihan ' + smp + '. Tahan belanja dulu.'};
@@ -164,12 +170,45 @@ function saranSisa(a, P){
   b.push(['Belanja ' + smp, sisa - aman, 'sekitar ' + pendek((sisa - aman) / nh) + ' per hari untuk ' + nh + ' hari, sesuai kebiasaanmu']);
   var kurangT = function(t){ var n = Number(t.nominal) || 0; return n ? Math.max(0, n - progresTarget(t.id)) : Infinity; };
   var ts = targetMilik(a).filter(function(t){ return kurangT(t) > 0; }), dd = ts.filter(function(t){ return /darurat/i.test(t.nama); })[0], ln = ts.filter(function(t){ return t !== dd; }), left = aman;
+  var bln = dd && butuhBulanan(a) ? progresTarget(dd.id) / butuhBulanan(a) : 0, pd = bln < 1 ? .6 : bln < 3 ? .45 : .2, pl = .85 - pd;
   var isi = function(t, porsi, ket){ var v = Math.min(Math.round(aman * porsi / 1e4) * 1e4, kurangT(t), left); if (v > 0) { b.push(['Tabung ke ' + t.nama, v, ket]); left -= v; } };
-  if (dd) isi(dd, ln.length ? .5 : .8, Number(dd.nominal) ? 'didahulukan, baru ' + Math.round(progresTarget(dd.id) / dd.nominal * 100) + '% dari target' : 'didahulukan untuk keadaan mendesak');
-  ln.slice(0, 2).forEach(function(t, i, xs){ isi(t, (dd ? .3 : .8) / xs.length, 'supaya tetap jalan tiap bulan'); });
-  if (!ts.length) { var v = Math.round(aman * .8 / 1e4) * 1e4; b.push([targetMilik(a).length ? 'Tambah tabungan' : 'Mulai dana darurat', v, targetMilik(a).length ? 'semua targetmu sudah tercapai, buat tujuan baru' : 'buat tujuannya di Ringkasin']); left -= v; }
+  if (dd) isi(dd, ln.length ? pd : .85, bln < 1 ? 'didahulukan, belum cukup untuk 1 bulan' : bln < 3 ? 'menuju cukup untuk 3 bulan' : 'sudah aman, cukup dijaga');
+  ln.slice(0, 2).forEach(function(t, i, xs){ isi(t, (dd ? pl : .85) / xs.length, 'supaya tetap jalan tiap bulan'); });
+  if (!ts.length) { var v = Math.round(aman * .85 / 1e4) * 1e4; b.push([targetMilik(a).length ? 'Tambah tabungan' : 'Mulai dana darurat', v, targetMilik(a).length ? 'semua targetmu sudah tercapai, buat tujuan baru' : 'buat tujuannya di Ringkasin']); left -= v; }
   if (left > 0) b.push(['Bebas dipakai', left, 'untuk jajan atau keinginan']);
   return {kas:kas, aman:aman, baris:b, judul:'Dari ' + duit(kas) + ' di dompetmu, ' + duit(aman) + ' aman ditabung atau dipakai lebih.'};
+}
+/* cek kesehatan keuangan dengan patokan umum: menabung 10-20%, dana darurat 3 bulan, utang paling banyak 30% */
+function ekonom(r, a){
+  if (!r.sisaSaran) return null;
+  // periode yang masih berjalan belum adil dinilai, jadi pakai periode terakhir yang sudah selesai kalau ada
+  if (r.jalan) { var q = data(a, shiftM(r.m, -1), r.kal); if (q.masuk) r = q; }
+  var cek = [], lk = [], sal = saldoMap(), bl = butuhBulanan(a), dd = danaDarurat(a), ada = dd ? Math.max(0, progresTarget(dd.id)) : 0;
+  var utang = Math.round(dompetAkun(a).reduce(function(x, d){ return x + (d.kredit || d.jenis === 'kredit' ? Math.max(0, -(sal[d.id] || 0)) : 0); }, 0)), gj = periodeAng(a).akhir;
+  if (r.masuk) {
+    var tb = r.nabung / r.masuk;
+    cek.push({nama:'Tabungan', nilai:Math.round(tb * 100) + '%', acuan:'patokan 10–20% pemasukan', isi:tb / .2, batas:.5, ok:tb >= .1, ket:tb >= .2 ? 'Bagus sekali, pertahankan.' : tb >= .1 ? 'Sudah sehat, naikkan pelan-pelan.' : 'Masih kecil. Idealnya paling sedikit ' + pendek(r.masuk * .1) + ' sebulan.'});
+  }
+  if (bl) {
+    var n = ada / bl;
+    cek.push({nama:'Dana darurat', nilai:n >= 1 ? n.toFixed(1).replace('.0', '').replace('.', ',') + ' bulan' : Math.floor(n * 30) + ' hari', acuan:'patokan 3 bulan kebutuhan', isi:n / 3, batas:1, ok:n >= 3, ket:n >= 3 ? 'Sudah cukup untuk keadaan mendesak.' : 'Kebutuhanmu ' + pendek(bl) + ' sebulan, jadi patokannya ' + pendek(bl * 3) + '.'});
+  }
+  if (r.masuk) {
+    var ut = utang / r.masuk;
+    cek.push({nama:'Utang paylater', nilai:Math.round(ut * 100) + '%', acuan:'batas 30% pemasukan', isi:ut / .3, batas:1, ok:ut <= .3, ket:!utang ? 'Tidak ada utang.' : ut <= .3 ? duit(utang) + ', masih aman asal dilunasi penuh.' : duit(utang) + ', terlalu besar. Berhenti menambah dulu.'});
+  }
+  // langkah
+  var pot = {}, kn = {}; S.cfg.kantong.forEach(function(k){ kn[k.id] = k; });
+  S.tx.forEach(function(t){ var k = kn[t.kantong]; if (t.akun !== a || t.jenis !== 'Pengeluaran' || !k || tanpaHarian(k) || t.tanggal < r.P.mulai || t.tanggal > r.sampai) return; var g = pot[t.kantong] = pot[t.kantong] || {nama:k.nama, v:0, n:0, mx:0}; g.v += t.jumlah; g.n++; g.mx = Math.max(g.mx, t.jumlah); });
+  // belanja terbesar yang sekali saja tidak ikut, supaya yang dipotong memang kebiasaan
+  var top = Object.keys(pot).map(function(k){ var g = pot[k]; return {nama:g.nama, v:g.v - g.mx, n:g.n}; }).filter(function(g){ return g.n >= 4; }).sort(function(x, y){ return y.v - x.v; })[0];
+  var hemat = top ? Math.floor(top.v * .2 / 1e4) * 1e4 : 0, setor = Math.floor(Math.min(r.masuk * .1, Math.max(0, r.sisa) || r.masuk * .05) / 1e4) * 1e4;
+  if (utang) lk.push(['Lunasi paylater ' + duit(utang) + ' secara penuh', 'Bayar sebelum jatuh tempo dan jangan bayar minimum saja. Sesudah itu, pakai paylater hanya kalau uangnya memang sudah ada.']);
+  if (setor >= 1e4) lk.push(['Pindahkan ' + duit(setor) + ' ke tabungan pada ' + (hariMulai(a) > 1 ? 'hari gajian, ' : '') + tgl(geserTgl(gj, 1)), 'Nabung di awal, bukan menunggu sisa.' + (dd && bl && ada < bl * 3 ? ' Dahulukan Dana Darurat sampai cukup 3 bulan.' : '')]);
+  if (hemat >= 2e4) lk.push(['Kurangi ' + top.nama + ' 20%', 'Hemat sekitar ' + duit(hemat) + ' per periode, dihitung dari ' + top.n + ' kali belanja tanpa yang paling besar.' + (bl && ada < bl ? ' Ditambah setoran gajian, Dana Darurat untuk 1 bulan kebutuhan tercapai dalam ' + Math.ceil((bl - ada) / (hemat + setor)) + ' bulan.' : '')]);
+  if (dd && Number(dd.nominal) && bl && dd.nominal < bl * 2.7) lk.push(['Naikkan target Dana Darurat', 'Targetmu ' + pendek(dd.nominal) + ', setara ' + (dd.nominal / bl).toFixed(1).replace('.', ',') + ' bulan kebutuhan. Setelah tercapai, naikkan bertahap ke ' + pendek(bl * 3) + '.']);
+  if (!dd) lk.push(['Buat tujuan Dana Darurat', 'Mulai dari 1 bulan kebutuhan, ' + pendek(bl) + ', lalu naikkan ke 3 bulan.']);
+  return {cek:cek, langkah:lk.slice(0, 4), dari:tgl(r.P.mulai) + ' – ' + tgl(r.P.akhir)};
 }
 function kalimat(r){
   if (!r.n) return 'Belum ada pengeluaran yang tercatat di periode ini.';
@@ -272,9 +311,39 @@ function buat(r){
   if (!r.saran.length) p.teks('Belum ada saran. Catat lebih rutin supaya polanya terbaca.', L + 13, yA + 36, 9, {w:ABU});
   r.saran.forEach(function(x, j){ var X = L + 13 + j * (wa + 14), yy = yA + 33; pecah(x[0], 9, true, wa).slice(0, 1).forEach(function(b){ p.teks(b, X, yy, 9, {b:1, maks:wa}); yy += 11.5; }); pecah(x[1], 8.5, false, wa).slice(0, 4).forEach(function(b){ p.teks(b, X, yy, 8.5, {w:'#48484C'}); yy += 10.6; }); });
   p.teks('Dibuat ' + tgl(today(), 1) + ' dari ' + r.n + ' catatan pengeluaran. Transfer antar dompet tidak dihitung sebagai pengeluaran.', L, 824, 8, {w:'#8E8E93'});
-  p.teks('Halaman 1 dari 2', R, 824, 8, {w:'#8E8E93', rata:'kanan'});
-  halamanMasuk(p, r);
+  p.teks('Halaman 1 dari ' + r.nHal, R, 824, 8, {w:'#8E8E93', rata:'kanan'});
+  halamanMasuk(p, r); if (r.ekonom) halamanSaran(p, r);
   return p.jadi('Laporan ' + namaBulan(r.m) + ' - ' + A[r.a].nama);
+}
+/* halaman 3: kesehatan keuangan, pembagian uang hari ini, dan langkah berikutnya */
+function halamanSaran(p, r){
+  var L = 36, R = 559, K = R - L, y = 112, e = r.ekonom, ss = r.sisaSaran; p.halaman();
+  p.kotak(0, 0, 595, 84, '#131314'); p.c.push('q 0 758 595 84 re W n'); p.roset(520, 20, [[40, 62, 44, 19], [54, 118, 20, 27], [66, 176, 28, 34]], '#3B3B3E'); p.c.push('Q');
+  p.teks('Saran keuangan', L, 44, 20, {b:1, w:'#FFFFFF'}); p.teks(A[r.a].nama + '  ·  keadaan per ' + tgl(today(), 1), L, 63, 10.5, {w:'#D0D0D2'});
+  p.teks('Kesehatan keuanganmu', L, y, 12.5, {b:1}); p.teks('dibandingkan pemasukan ' + e.dari, R, y, 8.5, {w:ABU, rata:'kanan'}); y += 14;
+  var n = Math.max(1, e.cek.length), w = (K - (n - 1) * 10) / n;
+  e.cek.forEach(function(c, j){
+    var X = L + j * (w + 10), wb = w - 24; p.kotak(X, y, w, 104, DASAR, 9);
+    p.teks(c.nama, X + 12, y + 18, 9.5, {w:ABU}); p.teks(c.ok ? 'aman' : 'perlu dibenahi', X + w - 12, y + 18, 8.5, {b:1, rata:'kanan', w:c.ok ? HITAM : MERAH});
+    p.teks(c.nilai, X + 12, y + 39, 17, {b:1});
+    p.kotak(X + 12, y + 48, wb, 5, '#DCDAD6', 2.5); if (c.isi > 0) p.kotak(X + 12, y + 48, Math.max(5, Math.min(1, c.isi) * wb), 5, c.ok ? '#1B1B1D' : MERAH, 2.5);
+    if (c.batas < 1) p.kotak(X + 12 + c.batas * wb - .7, y + 46, 1.4, 9, HITAM);
+    p.teks(c.acuan, X + 12, y + 65, 8, {w:'#8E8E93', maks:wb}); pecah(c.ket, 8.5, false, wb).slice(0, 2).forEach(function(q, i){ p.teks(q, X + 12, y + 80 + i * 10.5, 8.5, {w:'#48484C'}); });
+  });
+  y += e.cek.length ? 134 : 20;
+  p.teks('Pembagian uangmu sekarang', L, y, 12.5, {b:1}); y += 17;
+  pecah(ss.judul, 10, false, K).slice(0, 2).forEach(function(q){ p.teks(q, L, y, 10, {w:'#48484C'}); y += 13; }); y += 8;
+  ss.baris.forEach(function(x, j){
+    p.kotak(L, y - 10, 15, 15, '#1B1B1D', 7.5); p.teks(String(j + 1), L + 7.5, y + .8, 8.5, {b:1, w:'#FFFFFF', rata:'tengah'});
+    p.teks(x[0], L + 24, y + 1, 10, {b:1, maks:160}); p.teks(x[2], L + 190, y + 1, 9, {w:ABU, maks:245}); p.teks(duit(x[1]), R, y + 1, 10, {b:1, rata:'kanan'});
+    p.garis(L + 24, y + 11, R, y + 11, TIPIS, .6); y += 25;
+  });
+  y += 18;
+  if (e.langkah.length) {
+    p.teks('Langkah berikutnya', L, y, 12.5, {b:1}); y += 20;
+    e.langkah.forEach(function(x, j){ p.teks((j + 1) + '.', L, y, 10, {b:1}); p.teks(x[0], L + 16, y, 10, {b:1, maks:K - 16}); y += 13; pecah(x[1], 9.5, false, K - 16).slice(0, 3).forEach(function(q){ p.teks(q, L + 16, y, 9.5, {w:'#48484C'}); y += 12.5; }); y += 8; });
+  }
+  p.teks('Patokan umum perencanaan keuangan, dihitung dari catatanmu. Bukan nasihat investasi.', L, 824, 8, {w:'#8E8E93'}); p.teks('Halaman 3 dari 3', R, 824, 8, {w:'#8E8E93', rata:'kanan'});
 }
 /* halaman 2: dari mana uang masuk, masuk ke dompet mana, dipakai untuk apa, dan tabungan */
 function halamanMasuk(p, r){
@@ -323,8 +392,6 @@ function halamanMasuk(p, r){
   }
   // tabungan dihitung dulu tingginya supaya daftar pemasukan memakai sisa ruang
   var tj = r.tujuan.slice(0, 5), tT = tj.length ? 40 + tj.length * 17 : 0, bawah = 806;
-  var ssn = r.sisaSaran, jd = ssn ? pecah(ssn.judul, 9.5, false, K - 26).slice(0, 2) : [], tS = ssn ? 34 + jd.length * 13 + ssn.baris.length * 17 : 0;
-  if (tS) tT += tS + 14;
   if (r.masukList.length) {
     p.garis(L, y - 12, R, y - 12, TIPIS, .8); p.teks('Catatan pemasukan', L, y + 5, 12.5, {b:1}); y += 24;
     var muatN = Math.max(3, Math.floor((bawah - tT - y - 6) / 16)), n = r.masukList.length, tampil = r.masukList.slice(0, n > muatN ? muatN - 1 : n);
@@ -343,12 +410,6 @@ function halamanMasuk(p, r){
       p.teks(duit(x.kumpul) + (x.nominal ? ' dari ' + duit(x.nominal) + ' (' + Math.min(100, Math.round(x.kumpul / x.nominal * 100)) + '%)' : ''), R, y, 9.5, {rata:'kanan'}); y += 17;
     });
   }
-  if (ssn) {
-    p.kotak(L, y, K, tS, DASAR, 10); p.teks('Saran untuk uangmu sekarang', L + 13, y + 19, 12.5, {b:1}); p.teks('per ' + tgl(today(), 1), R - 13, y + 19, 8.5, {w:ABU, rata:'kanan'});
-    var ys = y + 34; jd.forEach(function(q){ p.teks(q, L + 13, ys, 9.5, {w:'#48484C'}); ys += 13; }); ys += 6;
-    ssn.baris.forEach(function(x, j){ p.teks((j + 1) + '.', L + 13, ys, 9.5, {w:ABU}); p.teks(x[0], L + 26, ys, 9.5, {b:1, maks:150}); p.teks(x[2], L + 184, ys, 8.5, {w:ABU, maks:246}); p.teks(duit(x[1]), R - 13, ys, 9.5, {b:1, rata:'kanan'}); ys += 17; });
-    y += tS + 14;
-  }
   // saldo semua dompet, hanya kalau masih muat
   var sd = r.saldo.filter(function(x){ return x.v; }), brs = Math.ceil(sd.length / 2), wS = (K - 26) / 2;
   if (sd.length && y + 36 + brs * 17 < bawah) {
@@ -356,7 +417,7 @@ function halamanMasuk(p, r){
     p.teks('total ' + duit(sd.reduce(function(q, x){ return q + x.v; }, 0)), R, y + 9, 9.5, {b:1, rata:'kanan'}); y += 27;
     sd.forEach(function(x, j){ var X = L + (j < brs ? 0 : wS + 26), yy = y + (j < brs ? j : j - brs) * 17; p.teks(x.nama + (x.kredit && x.v < 0 ? ' (utang)' : ''), X, yy, 9.5, {maks:wS - 90}); p.teks(duit(x.v), X + wS, yy, 9.5, {b:1, rata:'kanan', w:x.v < 0 ? MERAH : HITAM}); });
   }
-  p.teks('Pindah uang antar dompet sendiri tidak dihitung sebagai pemasukan.', L, 824, 8, {w:'#8E8E93'}); p.teks('Halaman 2 dari 2', R, 824, 8, {w:'#8E8E93', rata:'kanan'});
+  p.teks('Pindah uang antar dompet sendiri tidak dihitung sebagai pemasukan.', L, 824, 8, {w:'#8E8E93'}); p.teks('Halaman 2 dari ' + r.nHal, R, 824, 8, {w:'#8E8E93', rata:'kanan'});
 }
 window.LaporanPDF = {data:data, buat:buat, nama:function(r){ return 'Laporan ' + A[r.a].nama.replace(/[^\w ]/g, '') + ' ' + namaBulan(r.m) + '.pdf'; }};
 })();
