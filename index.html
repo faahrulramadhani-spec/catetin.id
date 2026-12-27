@@ -167,6 +167,7 @@ select.inp{background-image:linear-gradient(45deg,transparent 50%,var(--muted) 5
 .tgl{background:var(--card);color:var(--ink);border-radius:20px;box-shadow:var(--sh);overflow:hidden}
 .tgl-h{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:14px;font-size:15px;font-weight:800}.tgl-h small{font-size:12.5px;color:var(--muted);font-weight:600}.tgl-h button{font-size:12.5px;font-weight:700;padding:7px 12px;border-radius:99px;background:color-mix(in srgb,var(--ink) 7%,transparent);color:var(--ink);border:0}
 .tgl-r{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:12px 14px;background:none;color:inherit;border:0;border-top:1px solid var(--line)}
+.tgw-nanti{margin:22px 4px 10px;font-weight:700;color:var(--muted);font-size:14px}
 .tgl-r.kini{background:color-mix(in srgb,#E9A23B 10%,transparent)}.tgl-r.lunas .tgl-ic,.tgl-r.lunas .tgl-m,.tgl-r.lunas .tgl-n b{opacity:.5}
 .tgl-m{flex:1;min-width:0}.tgl-m>b{display:block;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tgl-s{white-space:nowrap;display:flex;align-items:center;gap:7px;font-size:12.5px;color:var(--muted);margin-top:4px}.tgl-s .dp-mini.lg{width:41px;height:17px;border-radius:5px}
 .tgl-n{text-align:right;flex:none}.tgl-n b{display:block;font-size:15px}.tgl-n small{display:block;font-size:12px;color:var(--muted);margin-top:4px}.tgl-n small.ok{color:#1E8A4C;font-weight:700}[data-tema=gelap] .tgl-n small.ok{color:#6FD39A}
@@ -2060,8 +2061,9 @@ function cariTagihan(t, a){
 }
 function bulanTagihan(tg, tgl){
   var m = ym(tgl || today()), sb = shiftM(m, -1), l = tg.lunas || {};
-  if (!l[sb] && (!tg.dibuat || jatuhTempo(tg, sb) >= tg.dibuat) && selisihHari(tgl || today(), jatuhTempo(tg, sb)) >= -20 && l[m]) return sb;
-  if (!l[sb] && (!tg.dibuat || jatuhTempo(tg, sb) >= tg.dibuat) && !l[m] && selisihHari(tgl || today(), jatuhTempo(tg, m)) > 20) return sb;
+  if (m < mulaiTg(tg)) return mulaiTg(tg);
+  if (!l[sb] && berlakuTg(tg, sb) && selisihHari(tgl || today(), jatuhTempo(tg, sb)) >= -20 && l[m]) return sb;
+  if (!l[sb] && berlakuTg(tg, sb) && !l[m] && selisihHari(tgl || today(), jatuhTempo(tg, m)) > 20) return sb;
   return m;
 }
 function tandaiLunas(tgId, bulan, t){
@@ -2140,7 +2142,7 @@ function terimaAwal(d, dariCache){
   if (!d || d.status !== 'ok') return;
   var awal = !S.cfg;
   terima(d); S.me = d.me; S.email = d.email; siapkanSeen();
-  if (!dariCache) { var mg1 = migrasiSub(), mg2 = migrasiAng(), mg3 = migrasiHewan(), mg4 = siapkanEmasFahrul(), mg5 = siapkanBibit(), mg8 = siapkanPendidikan(), mg6 = siapkanSpaylater(), mg7 = (function(){ if (S.cfg.splTgl1) return false; S.cfg.splTgl1 = true; (S.cfg.tagihan || []).forEach(function(tg){ if (tg.kredit && /spay ?later|paylater/i.test(tg.nama)) tg.tgl = 1; }); return true; })(); if (mg8 || mg7 || mg1 || mg2 || mg3 || mg4 || mg5 || mg6) simpanCfg(true); if (S.migInfo && S.migInfo.length) setTimeout(function(){ toast('Anggaran lama dipindah: ' + S.migInfo.join(', ')); S.migInfo = null; }, 900); }
+  if (!dariCache) { var mg1 = migrasiSub(), mg2 = migrasiAng(), mg3 = migrasiHewan(), mg4 = siapkanEmasFahrul(), mg5 = siapkanBibit(), mg8 = siapkanPendidikan(), mg9 = rapikanMulaiTagihan(), mg6 = siapkanSpaylater(), mg7 = (function(){ if (S.cfg.splTgl1) return false; S.cfg.splTgl1 = true; (S.cfg.tagihan || []).forEach(function(tg){ if (tg.kredit && /spay ?later|paylater/i.test(tg.nama)) tg.tgl = 1; }); return true; })(); if (mg9 || mg8 || mg7 || mg1 || mg2 || mg3 || mg4 || mg5 || mg6) simpanCfg(true); if (S.migInfo && S.migInfo.length) setTimeout(function(){ toast('Anggaran lama dipindah: ' + S.migInfo.join(', ')); S.migInfo = null; }, 900); }
   if (!S.akun || !A[S.akun]) S.akun = S.me;
   if (!S.month) S.month = ym(today());
   if (!S.chat.length) sapa();
@@ -2153,7 +2155,7 @@ function terimaAwal(d, dariCache){
    ?buka=keluar|scan|chat : pintasan Android (sekali jalan)
    ?ikon=catat            : ikon kedua di iPhone, form terbuka tiap kali ikonnya dibuka
    S.ui.langsung          : sakelar di Aturin; di iPhone tiap ikon punya simpanan sendiri, jadi hanya berlaku di ikon itu */
-var VERSI_APP = 82; // samakan dengan VERSI di sw.js
+var VERSI_APP = 83; // samakan dengan VERSI di sw.js
 var IKON_CATAT = /[?&]ikon=catat\b/.test(location.search);
 function langsungCatat(){ return IKON_CATAT || !!S.ui.langsung; }
 var BUKA = (/[?&]buka=(keluar|scan|chat)\b/.exec(location.search) || [])[1] || '';
@@ -3010,13 +3012,29 @@ function hapusBenda(kol, id, pesan){ S[kol] = (S[kol] || []).filter(function(x){
 /* ---------- TAGIHAN RUTIN ---------- */
 function tagihanAkun(a){ return (S.cfg.tagihan || []).filter(function(x){ return x.akun === a; }); }
 function jatuhTempo(tg, m){ return m + '-' + pad(Math.min(Number(tg.tgl) || 1, daysIn(m))); }
+/* bulan pertama tagihan berlaku (tg.mulai = 'YYYY-MM'); bulan sebelumnya tidak ditagih dan tidak dianggap telat */
+function mulaiTg(tg){
+  if (tg.mulai) return tg.mulai;
+  if (!tg.dibuat) return '';
+  var m = ym(tg.dibuat); return jatuhTempo(tg, m) < tg.dibuat ? shiftM(m, 1) : m;
+}
+function berlakuTg(tg, m){ return !!(tg.lunas || {})[m] || m >= mulaiTg(tg); }
+/* Sekali jalan: tagihan Fahrul yang tertulis telat di Desember 2026 padahal baru dibayar mulai Januari 2027 */
+function rapikanMulaiTagihan(){
+  if (S.cfg.tgMulaiSiap) return false;
+  S.cfg.tgMulaiSiap = true;
+  (S.cfg.tagihan || []).forEach(function(tg){
+    if (!tg.mulai && !tg.kredit && A[tg.akun] && /fahrul/i.test(A[tg.akun].nama) && !(tg.lunas || {})['2026-12'] && berlakuTg(tg, '2026-12') && jatuhTempo(tg, '2026-12') < '2026-12-27') tg.mulai = '2027-01';
+  });
+  return true;
+}
 function tagihanDekat(a){
   var t0 = today(), m = ym(t0), out = [];
   tagihanAkun(a).forEach(function(tg){
     [shiftM(m, -1), m, shiftM(m, 1)].forEach(function(mm){
       var due = jatuhTempo(tg, mm), sel = selisihHari(t0, due);
       if ((tg.lunas || {})[mm] || sel > 7 || sel < -20) return;
-      if (tg.dibuat && due < tg.dibuat) return;
+      if (!berlakuTg(tg, mm)) return;
       out.push({tg:tg, bulan:mm, due:due, sel:sel});
     });
   });
@@ -3037,22 +3055,27 @@ function opsiSub(a){ var o = [['', '— pilih kategori —']]; kantongAkun(a, 'k
 function formTagihan(id){
   var a = S.me, tg = id ? (S.cfg.tagihan || []).filter(function(x){ return x.id === id; })[0] : null;
   var hari = []; for (var i = 1; i <= 31; i++) hari.push([String(i), 'Tanggal ' + i]);
+  var kini = ym(today()), bl = [kini, shiftM(kini, 1), shiftM(kini, 2)], mt = tg ? mulaiTg(tg) : '';
+  if (mt && bl.indexOf(mt) < 0) bl.unshift(mt);
+  var opsiMulai = (mt ? [] : [['', tg ? 'Sejak awal' : 'Otomatis (jatuh tempo berikutnya)']]).concat(bl.map(function(b){ return [b, namaBulan(b)]; }));
   bukaForm({title: tg ? 'Ubah tagihan' : 'Tagihan rutin baru',
     top:'<div class="hint" style="margin:-6px 0 8px">Muncul di Ringkasin 7 hari sebelum jatuh tempo. Ketuk "Sudah bayar" untuk langsung mencatatnya.</div>',
     fields:[{k:'nama', label:'Nama tagihan', ph:'cth: Listrik PLN', max:40},
       {k:'tgl', label:'Jatuh tempo tiap bulan', type:'select', opts:hari},
+      {k:'mulai', label:'Mulai dibayar bulan', type:'select', opts:opsiMulai, hint:'Bulan sebelum ini tidak ditagih dan tidak dihitung telat.'},
       {k:'kredit', label:'Jenis tagihan', type:'select', opts:[['', 'Pengeluaran biasa (pakai kategori)']].concat(dompetAkun(a).filter(function(d){ return d.jenis === 'kredit'; }).map(function(d){ return [d.id, 'Bayar utang ' + d.nama]; })),
         hint:'Pilih "Bayar utang …" untuk kartu kredit/paylater. Belanjanya dicatat dengan kategori asli saat belanja, jadi tagihan ini tidak perlu kategori dan nominalnya ikut sisa utang.'},
       {k:'nominal', label:'Perkiraan nominal (boleh dikosongkan)', type:'money'},
       {k:'sub', label:'Kategori (abaikan untuk bayar utang)', type:'select', opts:opsiSub(a)},
       {k:'dompet', label:'Biasanya bayar pakai', type:'select', opts:[['', '— nanti dipilih —']].concat(dompetAkun(a).map(function(d){ return [d.id, d.nama]; }))}],
-    data: tg ? Object.assign({}, tg, {tgl:String(tg.tgl)}) : {tgl:'20'},
+    data: tg ? Object.assign({}, tg, {tgl:String(tg.tgl), mulai:mt}) : {tgl:'20'},
     onSave:function(d){
       if (!String(d.nama || '').trim()) return toast('Isi nama tagihannya');
       if (d.kredit) d.sub = '';
       S.cfg.tagihan = S.cfg.tagihan || [];
+      if (!tg && !d.mulai) d.mulai = jatuhTempo(d, kini) < today() ? shiftM(kini, 1) : kini;
       if (tg) Object.assign(tg, d, {tgl:Number(d.tgl)});
-      else S.cfg.tagihan.push(Object.assign({id:uid('tg'), akun:a, lunas:{}, dibuat:geserTgl(today(), -20)}, d, {tgl:Number(d.tgl)}));
+      else S.cfg.tagihan.push(Object.assign({id:uid('tg'), akun:a, lunas:{}, dibuat:today()}, d, {tgl:Number(d.tgl)}));
       simpanCfg(); tutup(); render(); toast('Tagihan disimpan');
     },
     onDelete: tg ? function(){ S.cfg.tagihan = S.cfg.tagihan.filter(function(x){ return x.id !== tg.id; }); simpanCfg(); tutup(); render(); toast('Tagihan dihapus'); } : null});
@@ -3067,11 +3090,18 @@ function kartuTg(tg){ var n = tg.nama || '', r = ''; KARTU_TG.some(function(k){ 
 function warnaTg(tg){ var n = tg.nama || '', w = ''; MEREK_TG.some(function(m){ if (m[0].test(n)) { w = m[1]; return true; } }); if (w) return w; var sb = SB[tg.sub]; return (sb && (sb.s.warna || sb.k.warna)) || '#4A5578'; }
 function katTg(tg){ if (tg.kredit && D[tg.kredit]) return 'Pelunasan ' + D[tg.kredit].nama; var sb = SB[tg.sub]; return sb ? (sb.s.nama || sb.k.nama) : 'Tagihan'; }
 function daftarTagihanBulan(m){
-  var akhir = m + '-' + pad(daysIn(m)), t0 = today(), sal = saldoMap();
-  return tagihanAkun(S.me).filter(function(tg){ return !tg.dibuat || tg.dibuat <= akhir; }).map(function(tg){
+  var t0 = today();
+  return tagihanAkun(S.me).filter(function(tg){ return berlakuTg(tg, m); }).map(function(tg){
     var due = jatuhTempo(tg, m), lun = (tg.lunas || {})[m];
     return {tg:tg, due:due, lunas:lun, sel:selisihHari(t0, due), nom: lun && (tg.bayar || {})[m] ? Number(tg.bayar[m]) : tg.kredit && D[tg.kredit] ? tagihanKredit(tg.kredit, m) : Number(tg.nominal) || 0};
   }).sort(function(x, y){ return (x.lunas ? 1 : 0) - (y.lunas ? 1 : 0) || (x.due < y.due ? -1 : x.due > y.due ? 1 : 0); });
+}
+/* tagihan yang baru mulai setelah bulan m */
+function tagihanNanti(m){
+  return tagihanAkun(S.me).filter(function(tg){ return mulaiTg(tg) > m; }).map(function(tg){
+    var b = mulaiTg(tg), due = jatuhTempo(tg, b);
+    return {tg:tg, due:due, lunas:(tg.lunas || {})[b], sel:selisihHari(today(), due), nom:Number(tg.nominal) || 0};
+  }).filter(function(x){ return !x.lunas; }).sort(function(x, y){ return x.due < y.due ? -1 : 1; });
 }
 function semTg(v){ return S.hide ? 'Rp ••••••' : rp(v); }
 function tglTg(d){ return (+d.slice(8, 10)) + ' ' + BLN[+d.slice(5, 7) - 1]; }
@@ -3146,18 +3176,20 @@ function tgTumpuk(xs){
     var bg = kus ? 'background:' + w + ' url(' + gb + ') left top/cover no-repeat' : gb ? 'background:' + w + ' url(' + gb + ') center/cover no-repeat' : 'background:linear-gradient(115deg,' + w + ' 0%,' + w + ' 45%,' + gelapkan(w) + ' 120%)';
     var lbl = x.lunas ? 'Lunas' : x.sel < 0 ? 'Telat ' + (-x.sel) + ' hari' : x.sel === 0 ? 'Hari ini' : x.sel === 1 ? 'Besok' : x.sel + ' hari lagi';
     var cls = x.lunas ? 'ok' : x.sel < 0 ? 'telat' : x.sel <= 3 ? 'dekat' : '';
+    if (!x.lunas && ym(x.due) > ym(today())) lbl = tglTg(x.due) + ' · ' + lbl;
     return '<button class="tgs-i' + (x.lunas ? ' lunas' : '') + (kus ? ' gbr' : kb ? ' lg' : '') + (kb === 'im3' ? ' terang' : '') + '" data-act="tgh-buka" data-id="' + h(tg.id) + '" style="' + bg + '"><span class="tgs-ic">' + (kus ? '' : kb ? '<img src="tagihan/logo/' + kb + '.jpg" alt="">' : SB[tg.sub] ? subIco(tg.sub, 40) : ico({icon:'receipt'}, 40)) + '</span>' +
       '<span class="tgs-m"><b>' + h(tg.nama) + '</b><small>' + h(katTg(tg)) + '</small></span><span class="tgs-r"><b class="num">' + (x.nom ? semTg(x.nom) : '—') + '</b><em class="' + cls + '">' + lbl + '</em></span></button>';
   }).join('') + '</div>';
 }
 function viewTagihan(){
-  var m = S.month, xs = daftarTagihanBulan(m), v = (S.ui || {}).tgv || 'tumpuk';
+  var m = S.month, xs = daftarTagihanBulan(m), nanti = m === ym(today()) ? tagihanNanti(m) : [], v = (S.ui || {}).tgv || 'tumpuk';
   var tot = xs.reduce(function(a, x){ return a + x.nom; }, 0), lun = xs.reduce(function(a, x){ return a + (x.lunas ? x.nom : 0); }, 0), sisa = tot - lun;
   var pr = tot ? (lun >= tot ? 100 : Math.min(99, Math.round(lun / tot * 100))) : 0, nL = xs.filter(function(x){ return x.lunas; }).length;
   var html = '<div class="tgw v-' + v + '">' + tgKepala(m, xs.length, v);
   if (v === 'kalender') html += '<div class="tgt tengah"><b class="num">' + semTg(sisa) + '</b><span>Sisa tagihan · ' + BULAN[+m.slice(5, 7) - 1] + '</span><small>' + nL + '/' + xs.length + ' lunas · Total ' + semTg(tot) + '</small></div>';
   else html += '<div class="tgt"><div><span>Total bulan ini' + (sisa > 0 ? '<em>Sisa ' + (S.hide ? '•••' : singkat(sisa)) + '</em>' : '') + '</span><b class="num">' + semTg(tot) + '</b></div>' + tgPanah() + '</div>';
   if (xs.length) html += tgDekatKartu(xs, tot, lun, pr);
+  else if (nanti.length) html += '<div class="tgw-kosong">Tidak ada tagihan di bulan ini.</div>';
   else html += '<div class="tgw-kosong">Belum ada tagihan rutin.<br>Tambahkan listrik, kuota, langganan, cicilan…</div>';
   if (v === 'kalender') {
     var pilih = S.tgTgl && ym(S.tgTgl) === m ? S.tgTgl : '', ys = pilih ? xs.filter(function(x){ return x.due === pilih; }) : xs.slice();
@@ -3168,12 +3200,13 @@ function viewTagihan(){
     var f = S.tgf || 'semua', zs = xs.filter(function(x){ return f === 'semua' || (f === 'lunas') === !!x.lunas; });
     html += tgSaring(xs) + (!zs.length ? '<div class="tgw-kosong">' + (f === 'lunas' ? 'Belum ada yang lunas bulan ini.' : 'Tidak ada yang belum dibayar 🎉') + '</div>' : v === 'daftar' ? tgDaftar(zs, 'Tagihan rutin', '<small>' + tgPendekBln(m) + ' · ' + zs.length + '</small>') : tgTumpuk(zs));
   }
+  if (nanti.length) html += v === 'tumpuk' ? '<div class="tgw-nanti">Belum jatuh tempo</div>' + tgTumpuk(nanti) : tgDaftar(nanti, 'Belum jatuh tempo', '');
   return html + '<button class="tgw-add" data-act="tagihan-baru">+ Tambah tagihan</button></div>';
 }
 function segKerjain(){ return ''; }
 function bukaTagihanDetail(id){
   var tg = (S.cfg.tagihan || []).filter(function(y){ return y.id === id; })[0]; if (!tg) return;
-  var m = S.month, x = daftarTagihanBulan(m).filter(function(y){ return y.tg.id === id; })[0] || {due:jatuhTempo(tg, m), sel:0};
+  var m = berlakuTg(tg, S.month) ? S.month : mulaiTg(tg), x = daftarTagihanBulan(m).filter(function(y){ return y.tg.id === id; })[0] || {due:jatuhTempo(tg, m), sel:0};
   var riw = Object.keys(tg.lunas || {}).sort().reverse().slice(0, 6);
   var html = head(tg.nama, katTg(tg) + ' · tiap tanggal ' + tg.tgl) +
     '<div class="tgd" style="background:' + (kartuTg(tg) ? warnaTg(tg) + ' url(tagihan/' + kartuTg(tg) + '.jpg) left center/auto 100% no-repeat;padding-left:36%' : 'linear-gradient(120deg,' + warnaTg(tg) + ',' + gelapkan(warnaTg(tg)) + ' 130%)') + (kartuTg(tg) === 'im3' ? ';color:#2A1A00' : '') + '"><small>' + h(namaBulan(m)).toUpperCase() + '</small><b class="num">' + (Number(tg.nominal) ? rp(tg.nominal) : 'Nominal belum diisi') + '</b>' +
@@ -3187,7 +3220,7 @@ function kelolaTagihan(){
   var xs = tagihanAkun(S.me).slice().sort(function(x, y){ return x.tgl - y.tgl; }), m = ym(today());
   bukaSheet(head('Tagihan rutin', 'Listrik, air, kuota, langganan, cicilan…') + '<div class="card">' + (xs.length ? xs.map(function(tg){
     var lunas = (tg.lunas || {})[m];
-    return '<button class="row" data-act="tagihan-edit" data-id="' + h(tg.id) + '">' + (SB[tg.sub] ? subIco(tg.sub, 36) : ico({icon:'receipt'}, 36)) + '<div class="mid"><div class="t">' + h(tg.nama) + '</div><div class="s">Tiap tgl ' + tg.tgl + (Number(tg.nominal) ? ' · ±' + rp(tg.nominal) : '') + '</div></div><span class="' + (lunas ? 'in' : 'hint') + '">' + (lunas ? '✓ ' + BLN[+m.slice(5, 7) - 1] : 'belum') + '</span></button>';
+    return '<button class="row" data-act="tagihan-edit" data-id="' + h(tg.id) + '">' + (SB[tg.sub] ? subIco(tg.sub, 36) : ico({icon:'receipt'}, 36)) + '<div class="mid"><div class="t">' + h(tg.nama) + '</div><div class="s">Tiap tgl ' + tg.tgl + (Number(tg.nominal) ? ' · ±' + rp(tg.nominal) : '') + '</div></div><span class="' + (lunas ? 'in' : 'hint') + '">' + (lunas ? '✓ ' + BLN[+m.slice(5, 7) - 1] : berlakuTg(tg, m) ? 'belum' : 'mulai ' + BLN[+mulaiTg(tg).slice(5, 7) - 1]) + '</span></button>';
   }).join('') : '<div class="empty">Belum ada tagihan rutin.</div>') + '</div><button class="btn" data-act="tagihan-baru">+ Tambah tagihan</button>');
 }
 
