@@ -2155,7 +2155,7 @@ function terimaAwal(d, dariCache){
    ?buka=keluar|scan|chat : pintasan Android (sekali jalan)
    ?ikon=catat            : ikon kedua di iPhone, form terbuka tiap kali ikonnya dibuka
    S.ui.langsung          : sakelar di Aturin; di iPhone tiap ikon punya simpanan sendiri, jadi hanya berlaku di ikon itu */
-var VERSI_APP = 85; // samakan dengan VERSI di sw.js
+var VERSI_APP = 86; // samakan dengan VERSI di sw.js
 var IKON_CATAT = /[?&]ikon=catat\b/.test(location.search);
 function langsungCatat(){ return IKON_CATAT || !!S.ui.langsung; }
 var BUKA = (/[?&]buka=(keluar|scan|chat)\b/.exec(location.search) || [])[1] || '';
@@ -3631,6 +3631,32 @@ function bukaLapPdf(){
   sc.onload = gambarLapPdf; sc.onerror = function(){ sc.remove(); tutup(); toast('Laporan belum bisa dimuat. Cek internetmu.'); };
   document.head.appendChild(sc);
 }
+/* uang yang sedang ditunggu (gaji, reimburse, dll.): dipakai untuk rencana tujuan bertenggat */
+function formHarap(id){
+  var x0 = id ? (S.cfg.harap || []).filter(function(x){ return x.id === id; })[0] : null, a = S.akun;
+  var balik = function(){ indeks(); render(); gambarLapPdf(); };
+  bukaForm({title:x0 ? 'Ubah uang yang ditunggu' : 'Uang yang ditunggu', data:x0 || {},
+    top:'<div class="hint" style="margin:-6px 0 8px">Belum dihitung sebagai saldo. Kalau sudah cair, catat sebagai pemasukan lalu hapus dari sini.</div>',
+    fields:[{k:'nama', label:'Uang apa', ph:'cth: Gaji', max:30}, {k:'jumlah', label:'Perkiraan jumlahnya', type:'money'}, {k:'tgl', label:'Perkiraan cair', type:'date'}],
+    onSave:function(d){
+      if (!wajib(d, 'nama', 'Nama')) return; if (!Number(d.jumlah)) return toast('Isi jumlahnya'); if (!d.tgl) return toast('Pilih tanggalnya');
+      if (x0) Object.assign(x0, d); else (S.cfg.harap = S.cfg.harap || []).push(Object.assign({id:uid('hr'), akun:a}, d));
+      simpanCfg(); balik();
+    },
+    onDelete:x0 ? function(){ S.cfg.harap = S.cfg.harap.filter(function(x){ return x.id !== id; }); simpanCfg(); balik(); } : null});
+}
+function kartuHarap(a){
+  var xs = (S.cfg.harap || []).filter(function(x){ return x.akun === a; }).sort(function(x, y){ return x.tgl < y.tgl ? -1 : 1; }), t0 = today();
+  return '<div class="card"><div class="h2r"><h3>Uang yang ditunggu</h3><button class="lnk2" data-act="harap-form" data-id="">+ Tambah</button></div>' + (xs.length ? xs.map(function(x){
+    return '<button class="lp-r" style="width:100%;text-align:left" data-act="harap-form" data-id="' + h(x.id) + '"><span>' + h(x.nama) + '<small style="display:block;opacity:.75">' + (x.tgl < t0 ? 'lewat ' + h(tglPendek(x.tgl)) + ', sudah cair?' : 'sekitar ' + h(tglPendek(x.tgl))) + '</small></span><b class="num">' + rp(x.jumlah) + '</b></button>'; }).join('') : '<div class="hint">Gaji berikutnya, uang dinas, atau uang lain yang belum cair. Dipakai untuk menghitung rencana.</div>') + '</div>';
+}
+function kartuRencana(f){
+  if (!f) return '';
+  var b = function(l, k, v){ return '<div class="lp-r"><span>' + l + (k ? '<small style="display:block;opacity:.75">' + k + '</small>' : '') + '</span><b class="num">' + v + '</b></div>'; };
+  return '<div class="card"><b>Rencana ' + h(f.nama) + '</b><div class="hint" style="margin:6px 0 8px">' + rp(f.nominal) + ' sebelum ' + h(tglPendek(f.tenggat)) + ', ' + f.hari + ' hari lagi.</div>' + b('Sudah terkumpul', '', rp(f.ada)) +
+    f.masuk.map(function(x){ return b(h(x.nama), h(tglPendek(x.tgl)) + ' · ' + (x.ambil ? (x.sisa ? 'sisanya ' + rp(x.sisa) : 'dipakai semua') : 'tidak perlu dipakai'), x.ambil ? '+ ' + rp(x.ambil) : '–'); }).join('') +
+    b(f.akhir ? '<span class="out">Masih kurang</span>' : '<b>Cukup' + (f.kurang ? ' per ' + h(tglPendek(f.cukup)) : '') + '</b>', '', rp(f.akhir || f.nominal)) + '</div>';
+}
 function gambarLapPdf(){
   var o = S.lp, a = S.akun, r = S.lpData = LaporanPDF.data(a, o.m, o.kal), hm = hariMulai(a), maks = ym(periodeAng(a).akhir);
   var b = function(l, v){ return '<div class="lp-r"><span>' + l + '</span><b class="num">' + rp(v) + '</b></div>'; };
@@ -3639,6 +3665,7 @@ function gambarLapPdf(){
     (hm > 1 ? '<div class="seg" style="margin-bottom:12px"><button class="' + (o.kal ? '' : 'on') + '" data-act="lp-mode" data-v="0">Periode gajian (tgl ' + hm + ')</button><button class="' + (o.kal ? 'on' : '') + '" data-act="lp-mode" data-v="1">Tanggal 1–' + daysIn(o.m) + '</button></div>' : '') +
     '<div class="card"><b>' + h(r.kalimat) + '</b><div style="margin-top:10px">' + b('Pemasukan', r.masuk) + (r.sumber || []).slice(0, 4).map(function(x){ return '<div class="lp-r" style="padding-left:12px;opacity:.7"><span>' + h(x.nama) + '</span><span class="num">' + rp(x.v) + '</span></div>'; }).join('') + b('Pengeluaran', r.keluar) + b('Sisa', r.sisa) + b('Ditabung', r.nabung) + '</div></div>' +
     (r.ekonom && r.ekonom.cek.length ? '<div class="card"><b>Kesehatan keuangan</b><div style="margin-top:8px">' + r.ekonom.cek.map(function(c){ return '<div class="lp-r"><span>' + h(c.nama) + '<small style="display:block;opacity:.75">' + h(c.ket) + '</small></span><span style="text-align:right;white-space:nowrap"><b class="num">' + h(c.nilai) + '</b><small class="' + (c.ok ? '' : 'out') + '" style="display:block">' + (c.ok ? 'aman' : 'perlu dibenahi') + '</small></span></div>'; }).join('') + '</div></div>' : '') +
+    kartuRencana(r.ekonom && r.ekonom.rencana) + (r.ekonom ? kartuHarap(a) : '') +
     (r.sisaSaran ? '<div class="card"><b>Saran untuk uangmu sekarang</b><div class="hint" style="margin:6px 0 8px">' + h(r.sisaSaran.judul) + '</div>' + r.sisaSaran.baris.map(function(x){ return '<div class="lp-r"><span>' + h(x[0]) + '<small style="display:block;opacity:.75">' + h(x[2]) + '</small></span><b class="num">' + rp(x[1]) + '</b></div>'; }).join('') + '</div>' : '') +
     (r.ekonom && r.ekonom.langkah.length ? '<div class="card"><b>Langkah berikutnya</b>' + r.ekonom.langkah.map(function(x, i){ return '<div style="margin-top:10px"><b>' + (i + 1) + '. ' + h(x[0]) + '</b><div class="hint" style="margin-top:2px">' + h(x[1]) + '</div></div>'; }).join('') + '</div>' : '') +
     '<button class="btn" data-act="lp-buat"' + (r.n || r.masuk ? '' : ' disabled') + '>Simpan atau bagikan PDF</button><div class="hint" style="text-align:center;margin-top:10px">PDF dibuat langsung di HP ini, tidak dikirim ke mana pun.</div>');
@@ -4856,6 +4883,7 @@ function editTarget(id, pre){
   bukaForm({title: t0 ? 'Ubah tujuan menabung' : 'Tujuan menabung baru', data: data, preview:{},
     fields:[{k:'nama', label:'Nama tujuan', max:30, ph:'cth: Dana Darurat'}, {k:'icon', label:'Ikon', type:'iconpick'},
       {k:'warna', label:'Warna', type:'color'}, {k:'nominal', label:'Target total (opsional)', type:'money', hint:'cth: dana darurat 6 juta'},
+      {k:'tenggat', label:'Harus cukup sebelum tanggal (opsional)', type:'date', hint:'cth: batas bayar kuliah. Saran di Laporan bulanan akan mendahulukan tujuan ini.'},
       {k:'mingguan', label:'Target setoran per minggu (opsional)', type:'money', hint:'Api tabungan menyala kalau total setoran seminggu mencapai target ini. Kosongkan = setoran berapa pun dihitung.'},
       {k:'dompet', label:'Uangnya disimpan di', type:'select', opts:opsi, hint:'Setor = pindah uang ke dompet ini. Bisa kantong Jago, rekening khusus, dll.'},
       {k:'awal', label:'Sudah terkumpul sebelum pakai catetin (opsional)', type:'money', hint:'Tabungan lama yang sudah ada. Kalau dikosongkan dan dompetnya khusus untuk tujuan ini (tidak dipakai belanja), otomatis ikut saldo awal dompet.'},
@@ -5326,6 +5354,7 @@ document.addEventListener('click', function(e){
     case 'lp-bulan': if (!(+v > 0 && S.lp.m >= ym(periodeAng(S.akun).akhir))) { S.lp.m = shiftM(S.lp.m, +v); gambarLapPdf(); } break;
     case 'lp-mode': S.lp.kal = v === '1'; gambarLapPdf(); break;
     case 'lp-buat': buatLapPdf(); break;
+    case 'harap-form': formHarap(id); break;
     case 'lap-mode': S.lap.mode = v; render(); break;
     case 'lap-buka': S.lap.buka[id] = !S.lap.buka[id]; render(); break;
     case 'tampilan': bukaTampilan(); break;
