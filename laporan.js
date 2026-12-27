@@ -1,4 +1,4 @@
-/* catetin.id — laporan bulanan PDF, 1 halaman A4.
+/* catetin.id — laporan bulanan PDF, 2 halaman A4 (pengeluaran, lalu pemasukan dan tabungan).
    PDF disusun langsung di HP (vektor, tanpa server dan tanpa pustaka luar). */
 (function(){
 'use strict';
@@ -18,7 +18,7 @@ function tgl(s, th){ return +s.slice(8, 10) + ' ' + BLN[+s.slice(5, 7) - 1] + (t
 function selisih(a, b){ return Math.round((tglObj(b) - tglObj(a)) / 864e5); }
 
 /* ---------- mesin PDF kecil ---------- */
-function Pdf(){ this.c = []; this.H = 842; this.W = 595; }
+function Pdf(){ this.c = []; this.hal = [this.c]; this.H = 842; this.W = 595; }
 var CP = {'–':'\\226', '·':'\\267', '×':'\\327', '…':'\\205', '±':'\\261', 'é':'\\351', '’':'\\222', '“':'\\223', '”':'\\224'};
 function bersih(t){
   return String(t == null ? '' : t).replace(/[—−]/g, '–').replace(/‘/g, '’').replace(/\s+/g, ' ').split('').filter(function(ch){ var k = ch.charCodeAt(0); return (k >= 32 && k < 127) || WX[ch]; }).join('').trim();
@@ -36,6 +36,7 @@ function pecah(t, u, tebal, maks){
 function f(n){ return (Math.round(n * 100) / 100).toString(); }
 function rgb(hx){ var n = parseInt(hx.slice(1), 16); return [n >> 16, n >> 8 & 255, n & 255].map(function(x){ return f(x / 255); }).join(' '); }
 Pdf.prototype = {
+  halaman: function(){ this.c = []; this.hal.push(this.c); },
   teks: function(t, x, y, u, o){
     o = o || {}; t = o.maks ? muat(t, u, o.b, o.maks) : bersih(t); var w = lebar(t, u, o.b);
     if (o.rata === 'kanan') x -= w; else if (o.rata === 'tengah') x -= w / 2;
@@ -66,13 +67,18 @@ Pdf.prototype = {
     this.c.push(o + 'Q');
   },
   jadi: function(judul){
-    var isi = this.c.join('\n'), ob = ['<</Type/Catalog/Pages 2 0 R>>', '<</Type/Pages/Kids[3 0 R]/Count 1>>',
-      '<</Type/Page/Parent 2 0 R/MediaBox[0 0 ' + this.W + ' ' + this.H + ']/Contents 6 0 R/Resources<</Font<</R 4 0 R/B 5 0 R>>>>>>',
+    // objek: 1 katalog, 2 daftar halaman, 3-4 huruf, 5 info, lalu sepasang (halaman, isi) per halaman
+    var W = this.W, H = this.H, ob = ['<</Type/Catalog/Pages 2 0 R>>',
+      '<</Type/Pages/Kids[' + this.hal.map(function(x, i){ return (6 + i * 2) + ' 0 R'; }).join(' ') + ']/Count ' + this.hal.length + '>>',
       '<</Type/Font/Subtype/Type1/BaseFont/Helvetica/Encoding/WinAnsiEncoding>>', '<</Type/Font/Subtype/Type1/BaseFont/Helvetica-Bold/Encoding/WinAnsiEncoding>>',
-      '<</Length ' + isi.length + '>>\nstream\n' + isi + '\nendstream', '<</Title(' + bersih(judul).replace(/[\\()]/g, '').replace(/[^\x20-\x7e]/g, '-') + ')/Creator(catetin.id)>>'];
+      '<</Title(' + bersih(judul).replace(/[\\()]/g, '').replace(/[^\x20-\x7e]/g, '-') + ')/Creator(catetin.id)>>'];
+    this.hal.forEach(function(c, i){
+      var isi = c.join('\n');
+      ob.push('<</Type/Page/Parent 2 0 R/MediaBox[0 0 ' + W + ' ' + H + ']/Contents ' + (7 + i * 2) + ' 0 R/Resources<</Font<</R 3 0 R/B 4 0 R>>>>>>', '<</Length ' + isi.length + '>>\nstream\n' + isi + '\nendstream');
+    });
     var o = '%PDF-1.4\n', pos = [];
     ob.forEach(function(b, i){ pos.push(o.length); o += (i + 1) + ' 0 obj\n' + b + '\nendobj\n'; });
-    var xr = o.length; o += 'xref\n0 ' + (ob.length + 1) + '\n0000000000 65535 f \n' + pos.map(function(p){ return ('000000000' + p).slice(-10) + ' 00000 n \n'; }).join('') + 'trailer\n<</Size ' + (ob.length + 1) + '/Root 1 0 R/Info 7 0 R>>\nstartxref\n' + xr + '\n%%EOF';
+    var xr = o.length; o += 'xref\n0 ' + (ob.length + 1) + '\n0000000000 65535 f \n' + pos.map(function(p){ return ('000000000' + p).slice(-10) + ' 00000 n \n'; }).join('') + 'trailer\n<</Size ' + (ob.length + 1) + '/Root 1 0 R/Info 5 0 R>>\nstartxref\n' + xr + '\n%%EOF';
     var u = new Uint8Array(o.length); for (var i = 0; i < o.length; i++) u[i] = o.charCodeAt(i) & 255;
     return u;
   }
@@ -113,6 +119,15 @@ function data(a, m, kalender){
   r.akhirPekan = we[1] ? we[0] / we[1] : 0; r.hariKerja = wd[1] ? wd[0] / wd[1] : 0;
   r.nol = r.harian.filter(function(x){ return !x.nanti && !x.v; }).length; r.rata = r.keluar / Math.max(1, hari);
   r.tagihan = a === S.me ? daftarTagihanBulan(m) : []; r.tagihanDepan = a === S.me ? daftarTagihanBulan(shiftM(m, 1)).reduce(function(x, y){ return x + y.nom; }, 0) : 0;
+  // pemasukan: sumbernya, dompet penerimanya, dan catatannya satu per satu
+  var inn = kini.filter(function(t){ return punya(t) && t.jenis === 'Pemasukan'; }), innL = lalu.filter(function(t){ return punya(t) && t.jenis === 'Pemasukan'; });
+  var sumber = function(t){ return SB[t.sub] ? SB[t.sub].s.nama : kn[t.kantong] ? kn[t.kantong].nama : 'Tanpa kategori'; }, sl = {};
+  kel(innL, sumber).forEach(function(x){ sl[x.k] = x.v; });
+  r.sumber = kel(inn, sumber).map(function(x){ return {nama:x.k, v:x.v, n:x.n, lalu:sl[x.k] || 0}; }).sort(function(x, y){ return y.v - x.v; });
+  r.terima = kel(inn, function(t){ return t.dompet || '-'; }).map(function(x){ var d = D[x.k] || {}; return {nama:d.nama || 'Dompet terhapus', warna:/^#[0-9a-f]{6}$/i.test(d.warna || '') ? d.warna : '#77777C', ini:String(d.inisial || d.nama || '?').slice(0, 3), v:x.v, n:x.n}; }).sort(function(x, y){ return y.v - x.v; });
+  r.masukList = urut(inn).map(function(t){ var c = String(t.catatan || '').trim(), sb = sumber(t); return {tgl:t.tanggal, nama:c || sb, sumber:sb, dompet:D[t.dompet] ? D[t.dompet].nama : '', v:t.jumlah}; });
+  r.tujuan = targetMilik(a).map(function(t){ return {nama:t.nama, setor:jumlahBy(kini, function(x){ return x.jenis === 'Transfer' && x.target === t.id; }), kumpul:Math.max(0, progresTarget(t.id)), nominal:Number(t.nominal) || 0}; });
+  var sal = saldoMap(); r.saldo = dompetAkun(a).map(function(d){ return {nama:d.nama, v:Math.round(sal[d.id] || 0), kredit:d.jenis === 'kredit'}; }).sort(function(x, y){ return y.v - x.v; });
   r.kalimat = kalimat(r); r.saran = saran(r);
   return r;
 }
@@ -156,7 +171,7 @@ function buat(r){
       var s = x[1] - x[2];
       if (!Math.round(s)) p.teks('sama seperti lalu', X + 11, yS + 49, 8.5, {w:gelap ? '#BDBDC0' : ABU});
       else { p.segitiga(X + 11, yS + 48.5, 5, s > 0, gelap ? '#FFFFFF' : HITAM); p.teks(pendek(Math.abs(s)) + (s > 0 ? ' lebih banyak' : ' lebih sedikit'), X + 20, yS + 49, 8.5, {w:gelap ? '#D8D8DA' : ABU, maks:w4 - 26}); }
-    } else p.teks('belum ada pembanding', X + 11, yS + 49, 8.5, {w:gelap ? '#BDBDC0' : ABU});
+    } else p.teks(!j && r.sumber[0] ? (r.sumber.length > 1 ? 'terbesar ' : 'dari ') + r.sumber[0].nama : 'belum ada pembanding', X + 11, yS + 49, 8.5, {w:gelap ? '#BDBDC0' : ABU, maks:w4 - 18});
   });
   if (r.adaLalu) p.teks('Dibandingkan ' + ket, R, yS + 70, 8, {w:'#8E8E93', rata:'kanan'});
   // kategori
@@ -217,7 +232,83 @@ function buat(r){
   if (!r.saran.length) p.teks('Belum ada saran. Catat lebih rutin supaya polanya terbaca.', L + 13, yA + 36, 9, {w:ABU});
   r.saran.forEach(function(x, j){ var X = L + 13 + j * (wa + 14), yy = yA + 33; pecah(x[0], 9, true, wa).slice(0, 1).forEach(function(b){ p.teks(b, X, yy, 9, {b:1, maks:wa}); yy += 11.5; }); pecah(x[1], 8.5, false, wa).slice(0, 4).forEach(function(b){ p.teks(b, X, yy, 8.5, {w:'#48484C'}); yy += 10.6; }); });
   p.teks('Dibuat ' + tgl(today(), 1) + ' dari ' + r.n + ' catatan pengeluaran. Transfer antar dompet tidak dihitung sebagai pengeluaran.', L, 824, 8, {w:'#8E8E93'});
+  p.teks('Halaman 1 dari 2', R, 824, 8, {w:'#8E8E93', rata:'kanan'});
+  halamanMasuk(p, r);
   return p.jadi('Laporan ' + namaBulan(r.m) + ' - ' + A[r.a].nama);
+}
+/* halaman 2: dari mana uang masuk, masuk ke dompet mana, dipakai untuk apa, dan tabungan */
+function halamanMasuk(p, r){
+  var L = 36, R = 559, K = R - L, y; p.halaman();
+  p.kotak(0, 0, 595, 84, '#131314'); p.c.push('q 0 758 595 84 re W n'); p.roset(520, 20, [[40, 62, 44, 19], [54, 118, 20, 27], [66, 176, 28, 34]], '#3B3B3E'); p.c.push('Q');
+  p.teks('Pemasukan dan tabungan', L, 44, 20, {b:1, w:'#FFFFFF'});
+  p.teks(A[r.a].nama + '  ·  ' + tgl(r.P.mulai) + ' – ' + tgl(r.P.akhir, 1), L, 63, 10.5, {w:'#D0D0D2'});
+  var s0 = r.sumber[0], kal = !s0 ? 'Belum ada pemasukan yang tercatat di periode ini.' : r.sumber.length === 1 ? 'Pemasukan ' + duit(r.masuk) + ', semuanya dari ' + s0.nama + '.' :
+    'Pemasukan ' + duit(r.masuk) + ' dari ' + r.sumber.length + ' sumber. Paling besar ' + s0.nama + ', ' + Math.round(s0.v / r.masuk * 100) + '%.';
+  y = 110; pecah(kal, 13, true, K).slice(0, 2).forEach(function(b){ p.teks(b, L, y, 13, {b:1}); y += 17; });
+  // sumber (kiri) dan dompet penerima (kanan)
+  var yA = y + 14, wK = 308, xD = L + wK + 26, wD = R - xD, yL = yA + 20, yR = yA + 20;
+  p.teks('Dari mana pemasukannya', L, yA, 12.5, {b:1}); p.teks('Masuk ke dompet mana', xD, yA, 12.5, {b:1});
+  var ss = r.sumber.slice(0, r.sumber.length > 6 ? 5 : 6);
+  if (r.sumber.length > 6) { var ln = r.sumber.slice(5), jm = function(q){ return ln.reduce(function(x, z){ return x + z[q]; }, 0); }; ss.push({nama:'Lainnya (' + ln.length + ' sumber)', v:jm('v'), n:jm('n'), lalu:jm('lalu')}); }
+  var mx = ss.reduce(function(x, z){ return Math.max(x, z.v); }, 1);
+  ss.forEach(function(x){
+    p.teks(duit(x.v), L + wK, yL, 10, {b:1, rata:'kanan'}); p.teks(x.nama, L, yL, 10, {b:1, maks:wK - 90});
+    p.kotak(L, yL + 5, wK, 6, '#E9E8E5', 3); p.kotak(L, yL + 5, Math.max(6, wK * x.v / mx), 6, '#1B1B1D', 3);
+    p.teks(Math.round(x.v / Math.max(1, r.masuk) * 100) + '% dari pemasukan  ·  ' + x.n + ' kali', L, yL + 21, 8.5, {w:ABU});
+    if (x.lalu) p.teks('periode lalu ' + pendek(x.lalu), L + wK, yL + 21, 8.5, {w:ABU, rata:'kanan'});
+    yL += 34;
+  });
+  if (!ss.length) { p.teks('Belum ada pemasukan.', L, yL, 10, {w:ABU}); p.teks('Belum ada.', xD, yR, 10, {w:ABU}); yL += 20; }
+  var mt = r.terima.length ? r.terima[0].v : 1;
+  r.terima.slice(0, 6).forEach(function(x){
+    p.kotak(xD, yR - 8.5, 23, 23, x.warna, 6); p.teks(x.ini, xD + 11.5, yR + 5.5, x.ini.length > 2 ? 7.5 : 9, {b:1, w:'#FFFFFF', rata:'tengah'});
+    p.teks(x.nama, xD + 31, yR, 10, {b:1, maks:wD - 31 - 38}); p.teks(x.n + ' kali', R, yR, 10, {b:1, rata:'kanan'});
+    p.kotak(xD + 31, yR + 5, wD - 31, 4, '#E9E8E5', 2); p.kotak(xD + 31, yR + 5, Math.max(4, (wD - 31) * x.v / mt), 4, '#1B1B1D', 2);
+    p.teks(duit(x.v), xD + 31, yR + 19, 8.5, {w:ABU}); yR += 34;
+  });
+  y = Math.max(yL, yR) + 14;
+  // dipakai untuk apa
+  if (r.masuk) {
+    var kurang = r.keluar > r.masuk, nb = Math.max(0, Math.min(r.nabung, r.masuk - r.keluar)), sisa = Math.max(0, r.masuk - r.keluar - nb), X = L;
+    p.teks('Dipakai untuk apa', L, y, 12.5, {b:1});
+    if (kurang) p.teks('Pengeluaran lebih besar ' + duit(r.keluar - r.masuk) + ' dari pemasukan', R, y, 9, {b:1, w:MERAH, rata:'kanan'});
+    var bg = [['Dibelanjakan', r.keluar, kurang ? MERAH : '#1B1B1D'], ['Ditabung', r.nabung, '#8B8B90', nb], ['Belum terpakai', sisa, '#D5D4D1']], w3 = K / 3;
+    p.kotak(L, y + 10, K, 14, '#E9E8E5');
+    bg.forEach(function(b, j){
+      var w = Math.min(K, K * (b.length > 3 ? b[3] : b[1]) / r.masuk); p.kotak(X, y + 10, w, 14, b[2]); X += w;
+      var xx = L + j * w3; p.kotak(xx, y + 33, 7, 7, b[2], 2); p.teks(b[0], xx + 11, y + 39.5, 9, {w:ABU});
+      p.teks(duit(b[1]), xx + 11, y + 54, 11, {b:1}); p.teks(Math.round(b[1] / r.masuk * 100) + '% dari pemasukan', xx + 11, y + 65, 8.5, {w:ABU});
+    });
+    y += 92;
+  }
+  // tabungan dihitung dulu tingginya supaya daftar pemasukan memakai sisa ruang
+  var tj = r.tujuan.slice(0, 5), tT = tj.length ? 40 + tj.length * 17 : 0, bawah = 806;
+  if (r.masukList.length) {
+    p.garis(L, y - 12, R, y - 12, TIPIS, .8); p.teks('Catatan pemasukan', L, y + 5, 12.5, {b:1}); y += 24;
+    var muatN = Math.max(3, Math.floor((bawah - tT - y - 6) / 16)), n = r.masukList.length, tampil = r.masukList.slice(0, n > muatN ? muatN - 1 : n);
+    tampil.forEach(function(x){
+      p.teks(tgl(x.tgl), L, y, 9, {w:ABU}); p.teks(x.nama, L + 44, y, 9, {b:1, maks:188});
+      p.teks(x.sumber === x.nama ? '' : x.sumber, L + 240, y, 9, {w:ABU, maks:95}); p.teks(x.dompet, L + 343, y, 9, {w:ABU, maks:95}); p.teks(duit(x.v), R, y, 9, {b:1, rata:'kanan'}); y += 16;
+    });
+    if (tampil.length < n) { var lb = r.masukList.slice(tampil.length); p.teks('dan ' + lb.length + ' catatan lebih lama', L + 44, y, 9, {w:ABU}); p.teks(duit(lb.reduce(function(q, x){ return q + x.v; }, 0)), R, y, 9, {b:1, rata:'kanan'}); y += 16; }
+    y += 12;
+  }
+  if (tj.length) {
+    p.garis(L, y - 8, R, y - 8, TIPIS, .8); p.teks('Tabungan per tujuan', L, y + 9, 12.5, {b:1});
+    p.teks('disetor periode ini', L + 330, y + 9, 8.5, {w:ABU, rata:'kanan'}); p.teks('terkumpul sampai hari ini', R, y + 9, 8.5, {w:ABU, rata:'kanan'}); y += 27;
+    tj.forEach(function(x){
+      p.teks(x.nama, L, y, 9.5, {b:1, maks:200}); p.teks(duit(x.setor), L + 330, y, 9.5, {b:1, rata:'kanan', w:x.setor ? HITAM : ABU});
+      p.teks(duit(x.kumpul) + (x.nominal ? ' dari ' + duit(x.nominal) + ' (' + Math.min(100, Math.round(x.kumpul / x.nominal * 100)) + '%)' : ''), R, y, 9.5, {rata:'kanan'}); y += 17;
+    });
+  }
+  // saldo semua dompet, hanya kalau masih muat
+  var sd = r.saldo.filter(function(x){ return x.v; }), brs = Math.ceil(sd.length / 2), wS = (K - 26) / 2;
+  if (sd.length && y + 36 + brs * 17 < bawah) {
+    y += 10; p.garis(L, y - 8, R, y - 8, TIPIS, .8); p.teks('Saldo dompet per ' + tgl(today(), 1), L, y + 9, 12.5, {b:1});
+    p.teks('total ' + duit(sd.reduce(function(q, x){ return q + x.v; }, 0)), R, y + 9, 9.5, {b:1, rata:'kanan'}); y += 27;
+    sd.forEach(function(x, j){ var X = L + (j < brs ? 0 : wS + 26), yy = y + (j < brs ? j : j - brs) * 17; p.teks(x.nama + (x.kredit && x.v < 0 ? ' (utang)' : ''), X, yy, 9.5, {maks:wS - 90}); p.teks(duit(x.v), X + wS, yy, 9.5, {b:1, rata:'kanan', w:x.v < 0 ? MERAH : HITAM}); });
+  }
+  p.teks('Pindah uang antar dompet sendiri tidak dihitung sebagai pemasukan.', L, 824, 8, {w:'#8E8E93'}); p.teks('Halaman 2 dari 2', R, 824, 8, {w:'#8E8E93', rata:'kanan'});
 }
 window.LaporanPDF = {data:data, buat:buat, nama:function(r){ return 'Laporan ' + A[r.a].nama.replace(/[^\w ]/g, '') + ' ' + namaBulan(r.m) + '.pdf'; }};
 })();
