@@ -1771,13 +1771,17 @@ function parse(text, akunId){
 
   var isTrf = /\s(tarik tunai|tarik|transfer|tf|pindah|setor|setoran|nyetor|nabung|menabung|tabung|topup|top up|isi saldo)\s/.test(t);
   var isMasuk = !isTrf && /\s(gaji|gajian|bonus|thr|terima|nerima|dapat|dapet|pemasukan|cair|insentif|tunjangan)\s/.test(t);
+  // "transfer 100rb dari bpd ke jago admin 2500" / "... gratis"
+  var adm = /(?:biaya\s+)?\b(?:admin|adm|fee)(?:nya)?\s*(?:rp\.?\s*)?(\d+(?:[.,]\d+)*\s*(?:rb|ribu|k)?)(?![a-z\d])/i.exec(raw), tanpaAdm = adm ? raw.replace(adm[0], ' ') : raw;
+  if (adm && bacaNominal(tanpaAdm)) { p.admin = bacaNominal(adm[1]); if (isTrf) p.jumlah = bacaNominal(tanpaAdm); }
+  else if (/\b(gratis|free|tanpa admin)\b/i.test(raw)) p.admin = 0;
   if (isTrf) p.jenis = 'Transfer'; else if (isMasuk) p.jenis = 'Pemasukan';
 
   var cand = p.jenis === 'Transfer'
     ? S.cfg.dompet.filter(function(d){ return d.akun === base || (A[d.akun] && A[d.akun].bersama); })
     : dompetAkun(akunId);
   var hits = [];
-  cand.forEach(function(d){ var c = cocok(t, [d.nama].concat(d.kata || [])); if (c) hits.push({d:d, pos:c.pos, len:c.len}); });
+  cand.forEach(function(d){ var c = cocok(t, [d.nama].concat(d.kata || [], /kaltim/i.test(d.nama) ? ['bpd','bank bpd'] : [])); if (c) hits.push({d:d, pos:c.pos, len:c.len}); });
   hits.sort(function(a, b){ return a.pos - b.pos || b.len - a.len; });
   hits = hits.filter(function(x, i){ for (var j = 0; j < i; j++){ var y = hits[j]; if (x.pos < y.pos + y.len + 1 && y.pos < x.pos + x.len + 1) return false; } return true; });
 
@@ -2139,7 +2143,7 @@ function terimaAwal(d, dariCache){
    ?buka=keluar|scan|chat : pintasan Android (sekali jalan)
    ?ikon=catat            : ikon kedua di iPhone, form terbuka tiap kali ikonnya dibuka
    S.ui.langsung          : sakelar di Aturin; di iPhone tiap ikon punya simpanan sendiri, jadi hanya berlaku di ikon itu */
-var VERSI_APP = 80; // samakan dengan VERSI di sw.js
+var VERSI_APP = 81; // samakan dengan VERSI di sw.js
 var IKON_CATAT = /[?&]ikon=catat\b/.test(location.search);
 function langsungCatat(){ return IKON_CATAT || !!S.ui.langsung; }
 var BUKA = (/[?&]buka=(keluar|scan|chat)\b/.exec(location.search) || [])[1] || '';
@@ -2442,12 +2446,9 @@ function simpanTebus(){
   var t = {akun:D[x.dompet].akun, tanggal:today(), jenis:'Transfer', jumlah:tot, kantong:'', sub:'', dompet:x.dompet, tujuan:tj.id, target:x.target, toko:'',
     catatan:'Setoran ' + ks.map(function(k){ return k.ini ? 'minggu ini' : rentangMinggu(k.w); }).join(', '), oleh:S.me};
   var b = $('tb-btn'); b.disabled = true; b.textContent = 'Menyimpan…';
-  var catat = function(){ (S.cfg.tebus = S.cfg.tebus || {})[t.id] = al; indeks(); return call('simpanConfig', S.cfg, S.ver).then(function(v){ S.ver = v; }); };
+  var catat = function(){ (S.cfg.tebus = S.cfg.tebus || {})[t.id] = al; };
   simpanTx(t).then(function(){
-    return catat().catch(function(e){ // pengaturan berubah dari HP lain: ambil yang terbaru lalu ulangi sekali
-      if (msg(e).indexOf('KONFLIK') < 0) throw e;
-      return call('ambilSemua').then(function(d){ terima(d); return catat(); });
-    }).then(function(){ toast('Tersimpan ✓ · Api tabungan ' + streakMinggu(x.akun) + ' minggu 🔥'); }, function(e){ toast('Setoran tersimpan, tapi pembagian minggunya gagal: ' + msg(e)); });
+    return ubahCfg(catat).then(function(){ toast('Tersimpan ✓ · Api tabungan ' + streakMinggu(x.akun) + ' minggu 🔥'); }, function(e){ toast('Setoran tersimpan, tapi pembagian minggunya gagal: ' + msg(e)); });
   }).then(function(){ tutup(); render(); }, function(e){ b.disabled = false; b.textContent = 'Setor ' + rp(tot); toast(msg(e)); });
 }
 function ambangMinggu(a){
@@ -3809,7 +3810,11 @@ function pecahPesan(text){
     else if (!adaNominal(p) && out.length && /^(pake|pakai|pakek|via|dari|ke|di|buat|untuk|utk|bayar pake)\b/i.test(p)) out[out.length - 1] += ' ' + p;
     else out.push(p);
   });
-  return out;
+  // "transfer ..., admin 2500" tetap satu catatan
+  return out.reduce(function(a, x){
+    if (a.length && /^(biaya\s+)?(admin|adm|fee)(nya)?\b/i.test(x) && /\b(transfer|tf|pindah|setor|topup|top up|isi saldo|bayar)\b/i.test(a[a.length - 1])) a[a.length - 1] += ' ' + x; else a.push(x);
+    return a;
+  }, []);
 }
 function prosesAntri(){
   if (S.pending) return;
@@ -4002,7 +4007,7 @@ function simpanDariChat(p){
   S.pending = null;
   var t = {akun:p.akun, tanggal:p.tanggal || today(), jenis:p.jenis, jumlah:p.jumlah, kantong:p.kantong, sub:p.sub, dompet:p.dompet,
            tujuan:p.tujuan || '', target:p.target || '', toko:p.toko || '', catatan:p.text, oleh:S.me};
-  if (p.jenis === 'Transfer') { t.kantong = ''; t.sub = ''; t.toko = ''; if (D[t.dompet]) t.akun = D[t.dompet].akun; }
+  if (p.jenis === 'Transfer') { t.kantong = ''; t.sub = ''; t.toko = ''; if (D[t.dompet]) t.akun = D[t.dompet].akun; if (p.admin == null) p.admin = adminAkhir(t.dompet, t.tujuan); if (!bisaAdmin(t.dompet)) p.admin = 0; }
   if (p.tagihan && (p.jenis === 'Pengeluaran' || p.jenis === 'Transfer')) { var tgx = (S.cfg.tagihan || []).filter(function(y){ return y.id === p.tagihan; })[0]; if (tgx) p.tagihanBulan = tgx.kredit ? (function(){ var m0 = ym(t.tanggal); return ((tgx.lunas || {})[m0] || !tagihanKredit(tgx.kredit, m0)) ? shiftM(m0, 1) : m0; })() : bulanTagihan(tgx, t.tanggal); else p.tagihan = ''; }
   S.draft = S.draft || {};
   var did = uid('d');
@@ -4017,6 +4022,7 @@ function gambarDraft(did){
   S.chat[d.idx] = {from:'bot', html:'<div class="dr-h">📝 Cek dulu' + (p.urut ? ' <span class="hint">(' + p.urut + ')</span>' : '') + '<span class="dr-tag">belum tersimpan</span></div>' +
     '<div class="rec">' + txIco(t, 40) + '<div><b>' + h(txJudul(t)) + '</b> · <span class="' + (t.jenis === 'Pemasukan' ? 'in' : t.jenis === 'Pengeluaran' ? 'out' : '') + '">' + rp(t.jumlah) + '</span><br><span class="hint">' + h(txSub(t)) + (t.tanggal !== today() ? ' · ' + h(tglPanjang(t.tanggal)) : '') + '</span></div></div>' +
     (p.tenor && t.jenis === 'Pengeluaran' && D[t.dompet] && D[t.dompet].jenis === 'kredit' ? '<div class="note">💳 Cicil <b>' + p.tenor + '× ' + rp(Math.floor(t.jumlah / p.tenor)) + '</b> mulai tagihan ' + h(namaBulan(mulaiCicil(t.dompet, t.tanggal))) + '</div>' : '') +
+    (t.jenis === 'Transfer' && p.admin ? '<div class="note">🏦 Biaya admin <b>' + rp(p.admin) + '</b>, total keluar <b>' + rp(t.jumlah + p.admin) + '</b></div>' : '') +
     (p.tagihan && t.jenis !== 'Pemasukan' && (S.cfg.tagihan || []).some(function(y){ return y.id === p.tagihan; }) ? '<div class="note">🧾 Akan menandai lunas: <b>' + h((S.cfg.tagihan || []).filter(function(y){ return y.id === p.tagihan; })[0].nama) + '</b> ' + h(namaBulan(p.tagihanBulan || ym(t.tanggal))) + '</div>' : '') +
     '<div class="dr-b"><button class="dr-x" data-act="d-hapus" data-id="' + did + '">Hapus</button><button class="dr-e" data-act="d-ubah" data-id="' + did + '">✏️ Ubah</button><button class="dr-s" data-act="d-simpan" data-id="' + did + '">Simpan</button></div>'};
   if (S.view === 'chat') renderChat();
@@ -4026,13 +4032,13 @@ function simpanDraft(did){
   d.busy = true;
   var t = d.t, p = d.p;
   S.chat[d.idx] = {from:'bot', html:'<span class="typing">Menyimpan…</span>'}; if (S.view === 'chat') renderChat();
-  return simpanTx(t).then(function(){
+  return simpanTx(t).then(function(){ return t.jenis === 'Transfer' ? simpanAdmin(t, p.admin) : null; }).then(function(){
     delete S.draft[did];
     var ingat = belajar(p);
     if (p.tenor && t.jenis === 'Pengeluaran') ingat += buatCicilan(t, p.tenor);
     if (p.tagihan && t.jenis !== 'Pemasukan') ingat += tandaiLunas(p.tagihan, p.tagihanBulan || ym(t.tanggal), t);
     S.chat[d.idx] = {from:'bot', html:'✓ Tercatat' + (t.tanggal !== today() ? ' · <b>' + h(tglPanjang(t.tanggal)) + '</b>' : '') + '<div class="rec">' + txIco(t, 40) + '<div><b>' + h(txJudul(t)) + '</b> · <span class="' + (t.jenis === 'Pemasukan' ? 'in' : t.jenis === 'Pengeluaran' ? 'out' : '') + '">' + rp(t.jumlah) + '</span><br><span class="hint">' + h(txSub(t)) + '</span></div></div>' +
-      infoBudget(t) + ingat + '<button class="undo" data-act="undo" data-id="' + h(t.id) + '">Batalkan</button>'};
+      (adminTx(t.id) ? '<div class="note">🏦 Biaya admin <b>' + rp(adminTx(t.id).jumlah) + '</b> ikut dicatat</div>' : '') + infoBudget(t) + ingat + '<button class="undo" data-act="undo" data-id="' + h(t.id) + '">Batalkan</button>'};
     if (S.view === 'chat') renderChat();
   }).catch(function(e){ d.busy = false; gambarDraft(did); toast('Gagal menyimpan: ' + msg(e)); });
 }
@@ -4045,7 +4051,7 @@ function hapusDraft(did){
 function ubahDraft(did){
   var d = S.draft && S.draft[did]; if (!d) return;
   var t = d.t;
-  bukaTambah({akun:d.p.akun, jenis:t.jenis, jumlah:t.jumlah, kantong:t.kantong, sub:t.sub, dompet:t.dompet, tujuan:t.tujuan, target:t.target, tanggal:t.tanggal, catatan:t.catatan, toko:t.toko, draft:did});
+  bukaTambah({akun:d.p.akun, jenis:t.jenis, jumlah:t.jumlah, kantong:t.kantong, sub:t.sub, dompet:t.dompet, tujuan:t.tujuan, target:t.target, tanggal:t.tanggal, catatan:t.catatan, toko:t.toko, draft:did, admin:d.p.admin || 0, adminSentuh:true});
 }
 function simpanSemuaDraft(){
   var ids = Object.keys(S.draft || {}), i = 0;
@@ -4142,6 +4148,57 @@ function bukaSheet(html, tall){
 function tutup(){ $('sheet').classList.add('hidden'); $('backdrop').classList.add('hidden'); S.form = null; S.add = null; S.ang = null; S.pk = null; S.kat = null; S.ag = null; S.mo = null; }
 function head(judul, sub){ return '<div class="sh-head"><h3 class="sh-t">' + h(judul) + '</h3><button class="x" data-act="tutup" aria-label="Tutup">✕</button></div>' + (sub ? '<div class="sh-sub">' + h(sub) + '</div>' : ''); }
 
+/* ---------- biaya admin transfer ----------
+   Dicatat sebagai pengeluaran terpisah dari dompet asal, supaya saldo dan laporan pas.
+   cfg.admin[idTransfer] = idPengeluaran; cfg.adminAkhir['asal>tujuan'] = biaya terakhir yang dipilih */
+var ADMIN_PILIHAN = [[0,'Gratis'],[2500,'Rp2.500'],[6500,'Rp6.500']];
+function bisaAdmin(did){ return !!D[did] && ['tunai','kredit','emas'].indexOf(D[did].jenis) < 0; }
+function adminAkhir(asal, tujuan){ return bisaAdmin(asal) && tujuan ? Number((S.cfg.adminAkhir || {})[asal + '>' + tujuan]) || 0 : 0; }
+function adminTx(id){ var f = (S.cfg.admin || {})[id]; return f ? S.tx.filter(function(t){ return t.id === f; })[0] : null; }
+function subAdmin(akun){
+  var ks = kantongAkun(akun, 'keluar'), hasil = null;
+  ks.forEach(function(k){ (k.sub || []).forEach(function(b){ if (/biaya admin|admin bank/i.test(b.nama) && !hasil) hasil = {k:k.id, s:b.id}; }); });
+  if (hasil) return hasil;
+  var k = ks.filter(function(k){ return /keuangan/i.test(k.nama); })[0] || ks.filter(function(k){ return /tagihan|lain/i.test(k.nama); })[0] || ks[0];
+  return k ? {k:k.id, s:uid('s'), baru:true} : {k:'', s:''};
+}
+function simpanAdmin(t, n){
+  var lama = adminTx(t.id), kunci = t.dompet + '>' + t.tujuan; n = bisaAdmin(t.dompet) ? Math.round(Number(n) || 0) : 0;
+  var sama = lama ? lama.jumlah === n && lama.tanggal === t.tanggal && lama.dompet === t.dompet : !n;
+  if (sama && adminAkhir(t.dompet, t.tujuan) === n) return Promise.resolve();
+  var sb = n && !sama ? subAdmin(D[t.dompet].akun) : null, f = null;
+  var catat = function(){
+    if (sb && sb.baru && K[sb.k] && !SB[sb.s]) (K[sb.k].sub = K[sb.k].sub || []).push({id:sb.s, nama:'Biaya Admin Bank', icon:'bank', kata:['biaya admin','admin bank']});
+    if (!sama) { S.cfg.admin = S.cfg.admin || {}; if (f) S.cfg.admin[t.id] = f.id; else delete S.cfg.admin[t.id]; }
+    if (bisaAdmin(t.dompet)) (S.cfg.adminAkhir = S.cfg.adminAkhir || {})[kunci] = n;
+  };
+  if (sb && sb.baru) { catat(); indeks(); }
+  return (sb ? simpanTx({akun:D[t.dompet].akun, tanggal:t.tanggal, jenis:'Pengeluaran', jumlah:n, kantong:sb.k, sub:sb.s, dompet:t.dompet, tujuan:'', target:'', toko:'',
+      catatan:'Admin transfer ' + D[t.dompet].nama + ' → ' + (D[t.tujuan] ? D[t.tujuan].nama : '?'), oleh:S.me}) : Promise.resolve(null))
+    .then(function(x){ f = x; return ubahCfg(catat); })
+    .then(function(){ if (lama && !sama) return call('hapusTx', lama.id).then(function(){ S.tx = S.tx.filter(function(y){ return y.id !== lama.id; }); }); })
+    .catch(function(e){ toast('Transfer tersimpan, tapi biaya adminnya bermasalah: ' + msg(e)); });
+}
+/* hapus catatan beserta biaya adminnya */
+function hapusCatatan(id){
+  var f = adminTx(id), buang = function(x){ return call('hapusTx', x).then(function(){ S.tx = S.tx.filter(function(t){ return t.id !== x; }); }); };
+  return buang(id).then(function(){ return f ? buang(f.id) : null; }).then(function(){ lepasLunas(id); });
+}
+function pilihanAdmin(){
+  var x = S.add; if (x.jenis !== 'Transfer' || !bisaAdmin(x.dompet)) return '';
+  if (!x.adminSentuh) x.admin = adminAkhir(x.dompet, x.tujuan);
+  var umum = ADMIN_PILIHAN.some(function(o){ return o[0] === x.admin; }), lain = x.adminLain || !umum;
+  return '<label class="label">Biaya admin</label><div class="chips">' + ADMIN_PILIHAN.map(function(o){ return '<button class="chip ' + (!lain && x.admin === o[0] ? 'on' : '') + '" data-act="a-admin" data-v="' + o[0] + '">' + o[1] + '</button>'; }).join('') +
+    '<button class="chip ' + (lain ? 'on' : '') + '" data-act="a-admin" data-v="lain">Lainnya</button></div>' +
+    (lain ? '<input class="inp num" id="a-admin" inputmode="numeric" data-money placeholder="Ketik biayanya" style="margin-top:8px" value="' + (x.admin ? x.admin.toLocaleString('id-ID') : '') + '">' : '') +
+    '<div class="hint" id="a-admin-info" style="margin-top:8px"></div>';
+}
+function infoAdmin(){
+  var x = S.add, el = $('a-admin-info'); if (!el || !x) return;
+  var j = digits($('a-jumlah').value), n = $('a-admin') ? digits($('a-admin').value) : x.admin || 0;
+  el.innerHTML = j && n ? 'Keluar dari ' + h(D[x.dompet].nama) + ' <b>' + rp(j + n) + '</b>' + (D[x.tujuan] ? ', masuk ke ' + h(D[x.tujuan].nama) + ' <b>' + rp(j) + '</b>' : '') + '.' : n ? 'Dicatat terpisah sebagai pengeluaran Biaya Admin Bank.' : 'Tidak ada potongan.';
+}
+
 /* ---------- pilih akun ---------- */
 function bukaPilihAkun(){
   bukaSheet(head('Lihat akun') + '<div class="card">' + S.cfg.akun.map(function(a){
@@ -4199,12 +4256,13 @@ function renderTambah(){
     html += '<label class="label">Ke</label><div class="chips">' + tuju.map(function(d){ return '<button class="chip ' + (x.tujuan === d.id ? 'on' : '') + '" data-act="a-tujuan" data-id="' + h(d.id) + '">' + ico(d, 24) + h(d.nama) + '</button>'; }).join('') + '</div>';
     if (x.tujuan && targetUntuk(x.tujuan).length)
       html += '<label class="label">Untuk tujuan menabung</label><div class="chips">' + targetUntuk(x.tujuan).map(function(t){ return '<button class="chip ' + (x.target === t.id ? 'on' : '') + '" data-act="a-target" data-id="' + h(t.id) + '">' + ico(t, 24) + h(t.nama) + '</button>'; }).join('') + '</div>';
+    html += pilihanAdmin();
   }
   html += '<div class="two"><div><label class="label">Tanggal</label><input class="inp" type="date" id="a-tanggal" value="' + h(x.tanggal) + '"></div>' +
           '<div><label class="label">Dicatat oleh</label><div class="inp" style="background:var(--soft)">' + h(A[S.me].nama) + '</div></div></div>';
   html += '<label class="label">Catatan</label><input class="inp" id="a-catatan" maxlength="200" value="' + h(x.catatan) + '" placeholder="opsional">';
   html += '<button class="btn" data-act="a-simpan" id="a-btn">Simpan</button>';
-  bukaSheet(html);
+  var sc = $('a-jumlah') ? $('sheet').scrollTop : 0; bukaSheet(html); $('sheet').scrollTop = sc; infoAdmin();
 }
 function ambilFormTambah(){
   var x = S.add; if (!x) return;
@@ -4212,6 +4270,7 @@ function ambilFormTambah(){
   if ($('a-tanggal')) x.tanggal = $('a-tanggal').value || today();
   if ($('a-catatan')) x.catatan = $('a-catatan').value;
   if ($('a-toko')) x.toko = $('a-toko').value;
+  if ($('a-admin')) x.admin = digits($('a-admin').value);
 }
 function simpanTambah(){
   ambilFormTambah();
@@ -4224,10 +4283,10 @@ function simpanTambah(){
   var t = {akun: tr && D[x.dompet] ? D[x.dompet].akun : x.akun, tanggal:x.tanggal, jenis:x.jenis, jumlah:x.jumlah,
            kantong: tr ? '' : x.kantong, sub: tr ? '' : x.sub, dompet:x.dompet, tujuan: tr ? x.tujuan : '', target: tr ? x.target : '',
            toko: tr ? '' : (x.toko || ''), catatan:x.catatan, oleh:S.me};
-  if (x.draft && S.draft && S.draft[x.draft]) { var dd = S.draft[x.draft]; dd.t = t; tutup(); simpanDraft(x.draft); return; }
+  if (x.draft && S.draft && S.draft[x.draft]) { var dd = S.draft[x.draft]; dd.t = t; dd.p.admin = tr ? x.admin || 0 : 0; tutup(); simpanDraft(x.draft); return; }
   var b = $('a-btn'); b.disabled = true; b.textContent = 'Menyimpan…';
   simpanTx(t).then(function(){
-    tutup(); if (x.kotak) kotakBeres(x.kotak, 'simpan', t); if (x.tagihan) { var tgx = (S.cfg.tagihan || []).filter(function(y){ return y.id === x.tagihan.id; })[0]; if (tgx) { tgx.lunas = tgx.lunas || {}; tgx.lunas[x.tagihan.bulan] = t.tanggal; (tgx.bayar || (tgx.bayar = {}))[x.tagihan.bulan] = t.jumlah; (tgx.bayarTx || (tgx.bayarTx = {}))[x.tagihan.bulan] = t.id; if (!Number(tgx.nominal)) tgx.nominal = t.jumlah; simpanCfg(true); } } render();
+    tutup(); if (x.kotak) kotakBeres(x.kotak, 'simpan', t); if (x.tagihan) { var tgx = (S.cfg.tagihan || []).filter(function(y){ return y.id === x.tagihan.id; })[0]; if (tgx) { tgx.lunas = tgx.lunas || {}; tgx.lunas[x.tagihan.bulan] = t.tanggal; (tgx.bayar || (tgx.bayar = {}))[x.tagihan.bulan] = t.jumlah; (tgx.bayarTx || (tgx.bayarTx = {}))[x.tagihan.bulan] = t.id; if (!Number(tgx.nominal)) tgx.nominal = t.jumlah; simpanCfg(true); } } render(); if (tr) simpanAdmin(t, x.admin).then(render);
     var info = infoBudget(t).replace(/<br>/g, ' · ').replace(/<[^>]+>/g, '');
     toast('Tersimpan ✓' + (info ? ' · ' + info : ''));
   }).catch(function(e){ b.disabled = false; b.textContent = 'Simpan'; toast(msg(e)); });
@@ -4242,16 +4301,19 @@ function bukaDetail(id){
   rows.push([t.jenis === 'Transfer' ? 'Dari' : 'Dompet', D[t.dompet] ? D[t.dompet].nama + ' (' + (A[D[t.dompet].akun] || {}).nama + ')' : '—']);
   if (t.jenis === 'Transfer') rows.push(['Ke', D[t.tujuan] ? D[t.tujuan].nama + ' (' + (A[D[t.tujuan].akun] || {}).nama + ')' : '—']);
   if (T[t.target]) rows.push(['Target', T[t.target].nama]);
+  if (adminTx(id)) rows.push(['Biaya admin', rp(adminTx(id).jumlah)]);
   if (tokoDari(t)) rows.push(['Toko', tokoDari(t).nama]);
   if (t.catatan) rows.push(['Catatan', t.catatan]);
   rows.push(['Dicatat oleh', A[t.oleh] ? A[t.oleh].nama : t.oleh]);
   bukaSheet(head('Detail transaksi') + '<div style="display:flex;gap:12px;align-items:center;margin:6px 0 4px">' + txIco(t, 54) + '<div><b style="font-size:17px">' + h(txJudul(t)) + '</b><div style="font-size:24px;font-weight:800" class="num">' + rp(t.jumlah) + '</div></div></div>' +
     rows.map(function(r){ return '<div class="kv"><span>' + h(r[0]) + '</span><span>' + h(r[1]) + '</span></div>'; }).join('') +
     '<button class="btn" data-act="ubah-tx" data-id="' + h(t.id) + '" style="margin-top:14px">✏️ Ubah catatan</button>' +
-    '<button class="btn danger" data-act="hapus-tx" data-id="' + h(t.id) + '">Hapus catatan</button>');
+    '<button class="btn danger" data-act="hapus-tx" data-id="' + h(t.id) + '">Hapus catatan' + (adminTx(id) ? ' dan biaya admin' : '') + '</button>');
 }
 function lepasLunas(txId){
-  var ubah = false;
+  var ubah = false, ad = S.cfg.admin || {};
+  Object.keys(ad).forEach(function(k){ if (k === txId || ad[k] === txId) { delete ad[k]; ubah = true; } });
+  if ((S.cfg.tebus || {})[txId]) { delete S.cfg.tebus[txId]; ubah = true; }
   if ((S.cfg.cicilan || []).some(function(c){ return c.tx === txId; })) { S.cfg.cicilan = S.cfg.cicilan.filter(function(c){ return c.tx !== txId; }); ubah = true; }
   (S.cfg.tagihan || []).forEach(function(tg){ Object.keys(tg.bayarTx || {}).forEach(function(m){ if (tg.bayarTx[m] === txId) { delete tg.bayarTx[m]; if (tg.lunas) delete tg.lunas[m]; if (tg.bayar) delete tg.bayar[m]; ubah = true; } }); });
   if (ubah) simpanCfg(true);
@@ -4259,12 +4321,15 @@ function lepasLunas(txId){
 function hapusTxKlik(btn){
   if (!btn.classList.contains('armed')) { btn.classList.add('armed'); btn.textContent = 'Ketuk sekali lagi untuk menghapus'; return; }
   var id = btn.getAttribute('data-id'); btn.disabled = true; btn.textContent = 'Menghapus…';
-  call('hapusTx', id).then(function(){ S.tx = S.tx.filter(function(t){ return t.id !== id; }); lepasLunas(id); tutup(); render(); toast('Catatan dihapus'); })
+  hapusCatatan(id).then(function(){ tutup(); render(); toast('Catatan dihapus'); })
     .catch(function(e){ btn.disabled = false; toast(msg(e)); });
 }
 /* ---------- UBAH CATATAN ---------- */
 function gantiRefTx(lama, baru){
-  var ubah = false;
+  var ubah = false, ad = S.cfg.admin || {}, tb = S.cfg.tebus || {};
+  if (ad[lama]) { ad[baru] = ad[lama]; delete ad[lama]; ubah = true; }
+  Object.keys(ad).forEach(function(k){ if (ad[k] === lama) { ad[k] = baru; ubah = true; } });
+  if (tb[lama]) { tb[baru] = tb[lama]; delete tb[lama]; ubah = true; }
   (S.cfg.cicilan || []).forEach(function(c){ if (c.tx === lama) { c.tx = baru; ubah = true; } });
   (S.cfg.tagihan || []).forEach(function(tg){ Object.keys(tg.bayarTx || {}).forEach(function(m){ if (tg.bayarTx[m] === lama) { tg.bayarTx[m] = baru; ubah = true; } }); });
   if (ubah) simpanCfg(true);
@@ -4280,10 +4345,10 @@ function editTx(id){
   var fields = [{k:'jumlah', label:'Nominal', type:'money'}, {k:'tanggal', label:'Tanggal', type:'date'}];
   if (!trf) fields.push({k:'sub', label:'Kategori', type:'select', opts:subOpts});
   fields.push({k:'dompet', label:trf ? 'Dari dompet' : 'Dompet / cara bayar', type:'select', opts:dompetOpts});
-  if (trf) fields.push({k:'tujuan', label:'Ke dompet', type:'select', opts:dompetOpts});
+  if (trf) fields.push({k:'tujuan', label:'Ke dompet', type:'select', opts:dompetOpts}, {k:'admin', label:'Biaya admin (kosongkan kalau gratis)', type:'money'});
   if (!trf) fields.push({k:'toko', label:'Toko / tempat', type:'select', opts:tokoOpts});
   fields.push({k:'catatan', label:'Catatan', max:300});
-  bukaForm({title:'Ubah catatan', data:{jumlah:t.jumlah, tanggal:t.tanggal, sub:t.sub, dompet:t.dompet, tujuan:t.tujuan, toko:(t.toko && TK[t.toko]) ? t.toko : '', catatan:t.catatan || ''},
+  bukaForm({title:'Ubah catatan', data:{admin:adminTx(id) ? adminTx(id).jumlah : '', jumlah:t.jumlah, tanggal:t.tanggal, sub:t.sub, dompet:t.dompet, tujuan:t.tujuan, toko:(t.toko && TK[t.toko]) ? t.toko : '', catatan:t.catatan || ''},
     fields:fields,
     onSave:function(d){
       if (S.editBusy) return;
@@ -4300,7 +4365,7 @@ function editTx(id){
       /* simpan yang baru dulu, baru hapus yang lama, supaya data tidak pernah hilang */
       simpanTx(baru).then(function(nb){
         return call('hapusTx', id).then(function(){
-          S.tx = S.tx.filter(function(x){ return x.id !== id; }); gantiRefTx(id, nb.id);
+          S.tx = S.tx.filter(function(x){ return x.id !== id; }); gantiRefTx(id, nb.id); if (trf) simpanAdmin(nb, d.admin).then(render);
           S.editBusy = false; tutup(); render(); toast('Catatan diubah ✓');
         }, function(){
           S.editBusy = false; tutup(); render(); toast('Perubahan tersimpan, tapi catatan lama belum terhapus. Hapus manual ya.');
@@ -4620,9 +4685,23 @@ function bacaForm(){
   });
   return d;
 }
+/* pengaturan dikirim satu per satu, supaya dua simpanan berdekatan tidak dianggap bentrok */
+var antreCfg = Promise.resolve();
+function kirimCfg(){
+  var j = antreCfg.then(function(){ return call('simpanConfig', S.cfg, S.ver); }).then(function(v){ S.ver = v; });
+  antreCfg = j.catch(function(){}); return j;
+}
+/* ubah pengaturan; kalau HP lain baru saja mengubahnya, ambil yang terbaru lalu ulangi sekali */
+function ubahCfg(fn){
+  fn(); indeks();
+  return kirimCfg().catch(function(e){
+    if (msg(e).indexOf('KONFLIK') < 0) throw e;
+    return call('ambilSemua').then(function(d){ terima(d); fn(); indeks(); return kirimCfg(); });
+  });
+}
 function simpanCfg(diam){
   indeks();
-  return call('simpanConfig', S.cfg, S.ver).then(function(v){ S.ver = v; if (!diam) toast('Tersimpan ✓'); })
+  return kirimCfg().then(function(){ if (!diam) toast('Tersimpan ✓'); })
     .catch(function(e){
       if (msg(e).indexOf('KONFLIK') >= 0) { toast('Pengaturan baru saja diubah dari HP lain. Data dimuat ulang, silakan ulangi.'); muatUlang(true); }
       else toast('Gagal menyimpan: ' + msg(e));
@@ -5225,13 +5304,14 @@ document.addEventListener('click', function(e){
     case 'ui-reset': S.ui = Object.assign({}, UI_DEF); simpanUI(); terapkanUI(); bukaTampilan(); render(); break;
     // catat manual
     case 'a-jenis': {
-      ambilFormTambah(); S.add.jenis = v; S.add.kantong = ''; S.add.sub = ''; S.add.tujuan = ''; S.add.dompet = '';
+      ambilFormTambah(); S.add.jenis = v; S.add.kantong = ''; S.add.sub = ''; S.add.tujuan = ''; S.add.dompet = ''; S.add.adminSentuh = S.add.adminLain = false;
       var bs = A[S.add.akun].bersama ? S.me : S.add.akun, d0 = dompetAkun(v === 'Transfer' ? bs : S.add.akun)[0]; if (d0) S.add.dompet = d0.id;
       renderTambah(); break;
     }
     case 'a-kat': ambilFormTambah(); bukaPilihKat({mode:'single', akun:S.add.akun, tipe: S.add.jenis === 'Pemasukan' ? 'masuk' : 'keluar', sel: S.add.sub ? [S.add.sub] : [], back:'tambah'}); break;
-    case 'a-dompet': ambilFormTambah(); S.add.dompet = id; if (S.add.tujuan === id) S.add.tujuan = ''; renderTambah(); break;
-    case 'a-tujuan': ambilFormTambah(); S.add.tujuan = id; renderTambah(); break;
+    case 'a-dompet': ambilFormTambah(); S.add.dompet = id; S.add.adminSentuh = S.add.adminLain = false; if (S.add.tujuan === id) S.add.tujuan = ''; renderTambah(); break;
+    case 'a-tujuan': ambilFormTambah(); S.add.tujuan = id; S.add.adminSentuh = S.add.adminLain = false; renderTambah(); break;
+    case 'a-admin': ambilFormTambah(); S.add.adminSentuh = true; S.add.adminLain = v === 'lain'; S.add.admin = v === 'lain' ? 0 : +v; renderTambah(); if (v === 'lain') $('a-admin').focus(); break;
     case 'a-target': ambilFormTambah(); S.add.target = S.add.target === id ? '' : id; renderTambah(); break;
     case 'a-simpan': simpanTambah(); break;
     // pilih kategori
@@ -5272,7 +5352,7 @@ document.addEventListener('click', function(e){
     case 'contoh': $('chat-in').value = v; ukurChat(); $('chat-in').focus(); break;
     case 'undo':
       el.disabled = true; el.textContent = 'Membatalkan…';
-      call('hapusTx', id).then(function(){ S.tx = S.tx.filter(function(t){ return t.id !== id; }); lepasLunas(id); bot('Oke, catatan tadi sudah dibatalkan.'); })
+      hapusCatatan(id).then(function(){ bot('Oke, catatan tadi sudah dibatalkan.'); })
         .catch(function(e){ el.disabled = false; el.textContent = 'Batalkan'; toast(msg(e)); });
       break;
     case 'd-simpan': simpanDraft(id); break;
@@ -5379,7 +5459,7 @@ document.addEventListener('input', function(e){
     updPreview(); return;
   }
   if (S.form && S.form.preview && (t.id === 'f_nama' || t.id === 'f_inisial')) updPreview();
-  if (t.hasAttribute && t.hasAttribute('data-money')) { var n = digits(t.value); t.value = n ? n.toLocaleString('id-ID') : ''; if (t.hasAttribute('data-angsub')) hitungTotalAng(); }
+  if (t.hasAttribute && t.hasAttribute('data-money')) { var n = digits(t.value); t.value = n ? n.toLocaleString('id-ID') : ''; if (t.hasAttribute('data-angsub')) hitungTotalAng(); if (t.id === 'a-jumlah' || t.id === 'a-admin') infoAdmin(); }
 });
 document.addEventListener('change', function(e){
   var t = e.target; if (!t.getAttribute) return;
