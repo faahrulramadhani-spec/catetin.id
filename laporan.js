@@ -128,8 +128,48 @@ function data(a, m, kalender){
   r.masukList = urut(inn).map(function(t){ var c = String(t.catatan || '').trim(), sb = sumber(t); return {tgl:t.tanggal, nama:c || sb, sumber:sb, dompet:D[t.dompet] ? D[t.dompet].nama : '', v:t.jumlah}; });
   r.tujuan = targetMilik(a).map(function(t){ return {nama:t.nama, setor:jumlahBy(kini, function(x){ return x.jenis === 'Transfer' && x.target === t.id; }), kumpul:Math.max(0, progresTarget(t.id)), nominal:Number(t.nominal) || 0}; });
   var sal = saldoMap(); r.saldo = dompetAkun(a).map(function(d){ return {nama:d.nama, v:Math.round(sal[d.id] || 0), kredit:d.jenis === 'kredit'}; }).sort(function(x, y){ return y.v - x.v; });
+  r.sisaSaran = saranSisa(a, P);
   r.kalimat = kalimat(r); r.saran = saran(r);
   return r;
+}
+/* saran untuk uang yang ada di dompet HARI INI: yang wajib dulu, lalu belanja sampai gajian, baru sisanya dibagi.
+   Jumlah semua baris selalu sama dengan uang di dompet (di luar tabungan dan investasi). */
+function saranSisa(a, P){
+  var t0 = today(); if (A[a].bersama || P.akhir < geserTgl(t0, -31)) return null;
+  var sal = saldoMap(), ds = dompetAkun(a), utang = 0, total = 0;
+  ds.forEach(function(d){ var v = sal[d.id] || 0; total += v; if (d.jenis === 'kredit') utang += Math.max(0, -v); });
+  var bebas = Math.round(total - totalTabungan(a) - asetLepas(a)), kas = bebas + Math.round(utang); utang = Math.round(utang);
+  if (kas <= 0) return null;
+  var pk = periodeAng(a), nh = Math.max(1, sisaHari(pk)), smp = hariMulai(a) > 1 ? 'sampai gajian' : 'sampai akhir bulan';
+  var tg = 0, nm = []; tagihanAkun(a).forEach(function(x){ if (x.kredit) return; [shiftM(ym(t0), -1), ym(t0), shiftM(ym(t0), 1)].forEach(function(m){
+    var due = jatuhTempo(x, m); if ((x.lunas || {})[m] || !berlakuTg(x, m) || due > pk.akhir || due < geserTgl(t0, -20)) return; tg += Number(x.nominal) || 0; if (nm.indexOf(x.nama) < 0) nm.push(x.nama); }); });
+  // belanja harian biasa: 30 hari terakhir tanpa tagihan, 10% hari terboros tidak ikut
+  var kn = {}; S.cfg.kantong.forEach(function(k){ kn[k.id] = k; });
+  var mulai = geserTgl(t0, -29), awal = S.tx.reduce(function(x, t){ return t.akun === a && t.tanggal < x ? t.tanggal : x; }, t0); if (awal > mulai) mulai = awal;
+  var hr = [], per = {}; S.tx.forEach(function(t){ if (t.akun === a && t.jenis === 'Pengeluaran' && t.tanggal >= mulai && t.tanggal <= t0 && !(kn[t.kantong] && tanpaHarian(kn[t.kantong]))) per[t.tanggal] = (per[t.tanggal] || 0) + t.jumlah; });
+  for (var d = mulai; d <= t0; d = geserTgl(d, 1)) hr.push(per[d] || 0);
+  hr.sort(function(x, y){ return x - y; }); hr = hr.slice(0, Math.max(1, Math.ceil(hr.length * .9)));
+  var biasa = hr.reduce(function(x, y){ return x + y; }, 0) / hr.length, butuh = Math.ceil(biasa * nh / 1e4) * 1e4;
+  var b = [], sisa = kas; if (utang) b.push(['Lunasi paylater', utang, 'supaya tidak menumpuk ke bulan depan']);
+  if (tg) b.push(['Sisihkan untuk tagihan', tg, nm.slice(0, 3).join(', ') + (nm.length > 3 ? ', dan lainnya' : '') + ' ' + smp]);
+  sisa -= utang + tg;
+  if (sisa < 0) return {kas:kas, aman:0, baris:b, judul:'Uang di dompetmu ' + duit(kas) + ', kurang ' + duit(-sisa) + ' untuk utang dan tagihan ' + smp + '. Tahan belanja dulu.'};
+  var aman = Math.floor((sisa - butuh) / 1e4) * 1e4;
+  if (aman < 5e4) {
+    var mk = mingguKurang(a).filter(function(x){ return x.ini; })[0], kecil = mk && mk.kurang <= sisa * .1 ? mk.kurang : 0;
+    if (kecil) { b.push(['Nabung minggu ini', kecil, 'cukup segini dulu, sesuai target mingguanmu']); sisa -= kecil; }
+    b.push(['Belanja ' + smp, sisa, 'jatah ' + pendek(sisa / nh) + ' per hari untuk ' + nh + ' hari, biasanya ' + pendek(biasa)]);
+    return {kas:kas, aman:0, baris:b, judul:'Belum ada sisa yang aman untuk dipakai lebih. Uang di dompetmu ' + duit(kas) + ' masih dibutuhkan ' + smp + '.'};
+  }
+  b.push(['Belanja ' + smp, sisa - aman, 'sekitar ' + pendek((sisa - aman) / nh) + ' per hari untuk ' + nh + ' hari, sesuai kebiasaanmu']);
+  var kurangT = function(t){ var n = Number(t.nominal) || 0; return n ? Math.max(0, n - progresTarget(t.id)) : Infinity; };
+  var ts = targetMilik(a).filter(function(t){ return kurangT(t) > 0; }), dd = ts.filter(function(t){ return /darurat/i.test(t.nama); })[0], ln = ts.filter(function(t){ return t !== dd; }), left = aman;
+  var isi = function(t, porsi, ket){ var v = Math.min(Math.round(aman * porsi / 1e4) * 1e4, kurangT(t), left); if (v > 0) { b.push(['Tabung ke ' + t.nama, v, ket]); left -= v; } };
+  if (dd) isi(dd, ln.length ? .5 : .8, Number(dd.nominal) ? 'didahulukan, baru ' + Math.round(progresTarget(dd.id) / dd.nominal * 100) + '% dari target' : 'didahulukan untuk keadaan mendesak');
+  ln.slice(0, 2).forEach(function(t, i, xs){ isi(t, (dd ? .3 : .8) / xs.length, 'supaya tetap jalan tiap bulan'); });
+  if (!ts.length) { var v = Math.round(aman * .8 / 1e4) * 1e4; b.push([targetMilik(a).length ? 'Tambah tabungan' : 'Mulai dana darurat', v, targetMilik(a).length ? 'semua targetmu sudah tercapai, buat tujuan baru' : 'buat tujuannya di Ringkasin']); left -= v; }
+  if (left > 0) b.push(['Bebas dipakai', left, 'untuk jajan atau keinginan']);
+  return {kas:kas, aman:aman, baris:b, judul:'Dari ' + duit(kas) + ' di dompetmu, ' + duit(aman) + ' aman ditabung atau dipakai lebih.'};
 }
 function kalimat(r){
   if (!r.n) return 'Belum ada pengeluaran yang tercatat di periode ini.';
@@ -283,6 +323,8 @@ function halamanMasuk(p, r){
   }
   // tabungan dihitung dulu tingginya supaya daftar pemasukan memakai sisa ruang
   var tj = r.tujuan.slice(0, 5), tT = tj.length ? 40 + tj.length * 17 : 0, bawah = 806;
+  var ssn = r.sisaSaran, jd = ssn ? pecah(ssn.judul, 9.5, false, K - 26).slice(0, 2) : [], tS = ssn ? 34 + jd.length * 13 + ssn.baris.length * 17 : 0;
+  if (tS) tT += tS + 14;
   if (r.masukList.length) {
     p.garis(L, y - 12, R, y - 12, TIPIS, .8); p.teks('Catatan pemasukan', L, y + 5, 12.5, {b:1}); y += 24;
     var muatN = Math.max(3, Math.floor((bawah - tT - y - 6) / 16)), n = r.masukList.length, tampil = r.masukList.slice(0, n > muatN ? muatN - 1 : n);
@@ -300,6 +342,12 @@ function halamanMasuk(p, r){
       p.teks(x.nama, L, y, 9.5, {b:1, maks:200}); p.teks(duit(x.setor), L + 330, y, 9.5, {b:1, rata:'kanan', w:x.setor ? HITAM : ABU});
       p.teks(duit(x.kumpul) + (x.nominal ? ' dari ' + duit(x.nominal) + ' (' + Math.min(100, Math.round(x.kumpul / x.nominal * 100)) + '%)' : ''), R, y, 9.5, {rata:'kanan'}); y += 17;
     });
+  }
+  if (ssn) {
+    p.kotak(L, y, K, tS, DASAR, 10); p.teks('Saran untuk uangmu sekarang', L + 13, y + 19, 12.5, {b:1}); p.teks('per ' + tgl(today(), 1), R - 13, y + 19, 8.5, {w:ABU, rata:'kanan'});
+    var ys = y + 34; jd.forEach(function(q){ p.teks(q, L + 13, ys, 9.5, {w:'#48484C'}); ys += 13; }); ys += 6;
+    ssn.baris.forEach(function(x, j){ p.teks((j + 1) + '.', L + 13, ys, 9.5, {w:ABU}); p.teks(x[0], L + 26, ys, 9.5, {b:1, maks:150}); p.teks(x[2], L + 184, ys, 8.5, {w:ABU, maks:246}); p.teks(duit(x[1]), R - 13, ys, 9.5, {b:1, rata:'kanan'}); ys += 17; });
+    y += tS + 14;
   }
   // saldo semua dompet, hanya kalau masih muat
   var sd = r.saldo.filter(function(x){ return x.v; }), brs = Math.ceil(sd.length / 2), wS = (K - 26) / 2;

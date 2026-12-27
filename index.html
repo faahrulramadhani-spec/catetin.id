@@ -2155,7 +2155,7 @@ function terimaAwal(d, dariCache){
    ?buka=keluar|scan|chat : pintasan Android (sekali jalan)
    ?ikon=catat            : ikon kedua di iPhone, form terbuka tiap kali ikonnya dibuka
    S.ui.langsung          : sakelar di Aturin; di iPhone tiap ikon punya simpanan sendiri, jadi hanya berlaku di ikon itu */
-var VERSI_APP = 84; // samakan dengan VERSI di sw.js
+var VERSI_APP = 85; // samakan dengan VERSI di sw.js
 var IKON_CATAT = /[?&]ikon=catat\b/.test(location.search);
 function langsungCatat(){ return IKON_CATAT || !!S.ui.langsung; }
 var BUKA = (/[?&]buka=(keluar|scan|chat)\b/.exec(location.search) || [])[1] || '';
@@ -3638,6 +3638,7 @@ function gambarLapPdf(){
     '<div class="month"><button data-act="lp-bulan" data-v="-1" aria-label="Bulan sebelumnya">‹</button><b>' + namaBulan(o.m) + '</b><button data-act="lp-bulan" data-v="1" aria-label="Bulan berikutnya"' + (o.m >= maks ? ' disabled style="opacity:.3"' : '') + '>›</button></div>' +
     (hm > 1 ? '<div class="seg" style="margin-bottom:12px"><button class="' + (o.kal ? '' : 'on') + '" data-act="lp-mode" data-v="0">Periode gajian (tgl ' + hm + ')</button><button class="' + (o.kal ? 'on' : '') + '" data-act="lp-mode" data-v="1">Tanggal 1–' + daysIn(o.m) + '</button></div>' : '') +
     '<div class="card"><b>' + h(r.kalimat) + '</b><div style="margin-top:10px">' + b('Pemasukan', r.masuk) + (r.sumber || []).slice(0, 4).map(function(x){ return '<div class="lp-r" style="padding-left:12px;opacity:.7"><span>' + h(x.nama) + '</span><span class="num">' + rp(x.v) + '</span></div>'; }).join('') + b('Pengeluaran', r.keluar) + b('Sisa', r.sisa) + b('Ditabung', r.nabung) + '</div></div>' +
+    (r.sisaSaran ? '<div class="card"><b>Saran untuk uangmu sekarang</b><div class="hint" style="margin:6px 0 8px">' + h(r.sisaSaran.judul) + '</div>' + r.sisaSaran.baris.map(function(x){ return '<div class="lp-r"><span>' + h(x[0]) + '<small style="display:block;opacity:.75">' + h(x[2]) + '</small></span><b class="num">' + rp(x[1]) + '</b></div>'; }).join('') + '</div>' : '') +
     '<button class="btn" data-act="lp-buat"' + (r.n || r.masuk ? '' : ' disabled') + '>Simpan atau bagikan PDF</button><div class="hint" style="text-align:center;margin-top:10px">PDF dibuat langsung di HP ini, tidak dikirim ke mana pun.</div>');
 }
 function buatLapPdf(){
