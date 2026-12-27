@@ -1162,6 +1162,7 @@ html[data-gaya=kalem]:not([data-tema=gelap]) .lupa-b .mini-btn.t{background:line
 .mc button:active{transform:scale(.98)}
 .mc img{width:52px;height:52px;flex:none}.mc span{flex:1;min-width:0}.mc b{display:block;font-size:18px}.mc small{color:var(--muted);font-size:13px}.mc i{font-style:normal;color:var(--muted);font-size:20px}
 [data-gaya="kalem"] .mc img{filter:grayscale(1) brightness(.7) contrast(4)}
+.tb{margin-top:14px}.tb .tg-row{padding-top:9px;padding-bottom:9px}
 </style>
 </head>
 <body>
@@ -2138,7 +2139,7 @@ function terimaAwal(d, dariCache){
    ?buka=keluar|scan|chat : pintasan Android (sekali jalan)
    ?ikon=catat            : ikon kedua di iPhone, form terbuka tiap kali ikonnya dibuka
    S.ui.langsung          : sakelar di Aturin; di iPhone tiap ikon punya simpanan sendiri, jadi hanya berlaku di ikon itu */
-var VERSI_APP = 79; // samakan dengan VERSI di sw.js
+var VERSI_APP = 80; // samakan dengan VERSI di sw.js
 var IKON_CATAT = /[?&]ikon=catat\b/.test(location.search);
 function langsungCatat(){ return IKON_CATAT || !!S.ui.langsung; }
 var BUKA = (/[?&]buka=(keluar|scan|chat)\b/.exec(location.search) || [])[1] || '';
@@ -2394,9 +2395,60 @@ function streakHari(set){
   return n;
 }
 /* streak menabung (mingguan, Senin–Minggu) */
-function setoranMinggu(a, mon){
-  var akhir = geserTgl(mon, 6);
-  return jumlahBy(S.tx, function(t){ return t.jenis === 'Transfer' && t.target && T[t.target] && targetAkun(T[t.target]) === a && t.tanggal >= mon && t.tanggal <= akhir; });
+/* satu setoran bisa dibagi untuk minggu yang terlewat: cfg.tebus[idTx] = {senin: nominal}.
+   Tanggal transaksinya tetap tanggal asli; sisa yang tidak dibagi masuk ke minggu tanggal itu. */
+function bagianMinggu(t, mon){
+  var al = (S.cfg.tebus || {})[t.id], sisa = t.jumlah, hasil = 0;
+  if (al) Object.keys(al).sort().reverse().forEach(function(w){ var n = Math.min(sisa, Number(al[w]) || 0); sisa -= n; if (w === mon) hasil += n; });
+  return hasil + (senin(t.tanggal) === mon ? sisa : 0);
+}
+function setoranTarget(id, mon){ return S.tx.reduce(function(n, t){ return n + (t.jenis === 'Transfer' && t.target === id ? bagianMinggu(t, mon) : 0); }, 0); }
+function setoranMinggu(a, mon){ return targetMilik(a).reduce(function(n, t){ return n + setoranTarget(t.id, mon); }, 0); }
+/* minggu yang belum penuh, dari minggu ini sampai 4 minggu ke belakang */
+function mingguKurang(a){
+  var th = ambangMinggu(a), mon = senin(today()), out = [];
+  if (th > 1) for (var j = 0; j < 5; j++) { var w = geserTgl(mon, -7 * j), k = th - setoranMinggu(a, w); if (k > 0) out.push({w:w, kurang:k, ini:!j}); }
+  return out;
+}
+function rentangMinggu(w){ var a = tglObj(w), b = tglObj(geserTgl(w, 6)); return a.getDate() + (a.getMonth() === b.getMonth() ? '' : ' ' + BLN[a.getMonth()]) + '–' + b.getDate() + ' ' + BLN[b.getMonth()]; }
+function asalTebus(a, tj){ return dompetAkun(A[a].bersama ? S.me : a).filter(function(d){ return d.id !== tj.id && ['kredit','emas','investasi'].indexOf(d.jenis) < 0; }); }
+function bukaTebus(w){
+  var a = S.akun, ks = mingguKurang(a); if (!ks.length) return;
+  var ts = targetMilik(a).filter(function(t){ return Number(t.mingguan) && !(Number(t.nominal) && progresTarget(t.id) >= Number(t.nominal)); });
+  var tj = dompetTarget(ts[0]); if (!tj) { toast('Pilih dulu dompet tempat tabungan ini disimpan'); editTarget(ts[0].id); return; }
+  var pilih = {}; ks.forEach(function(k, i){ if (w ? k.w >= w : i < 2) pilih[k.w] = 1; });
+  // utamakan dompet yang terakhir dipakai menabung
+  var bisa = asalTebus(a, tj), lama = S.tx.filter(function(t){ return t.jenis === 'Transfer' && t.target === ts[0].id && bisa.some(function(d){ return d.id === t.dompet; }); }).sort(function(p, q){ return p.tanggal < q.tanggal ? 1 : -1; })[0];
+  var asal = lama ? D[lama.dompet] : bisa[0];
+  S.tb = {akun:a, pilih:pilih, target:ts[0].id, dompet:asal ? asal.id : ''}; gambarTebus();
+}
+function gambarTebus(){
+  var x = S.tb, ks = mingguKurang(x.akun), th = ambangMinggu(x.akun), mon = senin(today()), tj = dompetTarget(T[x.target]), tot = 0;
+  ks.forEach(function(k){ if (x.pilih[k.w]) tot += k.kurang; });
+  var beres = function(w){ return x.pilih[w] || setoranMinggu(x.akun, w) >= th; }, w = beres(mon) ? mon : geserTgl(mon, -7), n = 0;
+  while (beres(w) && n < 520) { n++; w = geserTgl(w, -7); }
+  var ts = targetMilik(x.akun).filter(function(t){ return Number(t.mingguan) && dompetTarget(t); });
+  var html = head('Bayar tabungan terlewat', 'Pilih minggu yang mau dibayar. Boleh dicicil, mulai dari yang terbaru.') + '<div class="tb">' + ks.map(function(k){
+    return '<button class="tg-row" data-act="tb-minggu" data-v="' + k.w + '" aria-pressed="' + !!x.pilih[k.w] + '"><span><b>' + (k.ini ? 'Minggu ini' : rentangMinggu(k.w)) + '</b><small>' + (k.ini ? rentangMinggu(k.w) + ' · ' : '') + (k.kurang < th ? 'kurang ' : '') + rp(k.kurang) + '</small></span><span class="sw2 ' + (x.pilih[k.w] ? 'on' : '') + '"><i></i></span></button>'; }).join('') + '</div>';
+  if (ts.length > 1) html += '<label class="label">Untuk tujuan</label><div class="chips">' + ts.map(function(t){ return '<button class="chip ' + (x.target === t.id ? 'on' : '') + '" data-act="tb-target" data-id="' + h(t.id) + '">' + ico(t, 24) + h(t.nama) + '</button>'; }).join('') + '</div>';
+  html += '<label class="label">Dari dompet</label><div class="chips">' + asalTebus(x.akun, tj).map(function(d){ return '<button class="chip ' + (x.dompet === d.id ? 'on' : '') + '" data-act="tb-dompet" data-id="' + h(d.id) + '">' + ico(d, 24) + h(d.nama) + '</button>'; }).join('') + '</div>';
+  html += '<div class="tip" style="margin-top:14px">' + (tot ? (n ? '🔥 Api tabungan jadi <b>' + n + ' minggu</b>. ' : 'Minggu terbaru belum dipilih, jadi api belum menyala. ') : '') + 'Dicatat sebagai satu transfer hari ini ke <b>' + h(tj.nama) + '</b>.</div>' +
+    '<button class="btn" id="tb-btn" data-act="tb-simpan"' + (tot && x.dompet ? '' : ' disabled') + '>' + (tot ? 'Setor ' + rp(tot) : 'Pilih minggunya dulu') + '</button>';
+  var sc = $('sheet').scrollTop; bukaSheet(html); $('sheet').scrollTop = sc;
+}
+function simpanTebus(){
+  var x = S.tb, ks = mingguKurang(x.akun).filter(function(k){ return x.pilih[k.w]; }), al = {}, tot = 0, tj = dompetTarget(T[x.target]);
+  ks.forEach(function(k){ al[k.w] = k.kurang; tot += k.kurang; }); if (!tot || !tj || !D[x.dompet]) return;
+  var t = {akun:D[x.dompet].akun, tanggal:today(), jenis:'Transfer', jumlah:tot, kantong:'', sub:'', dompet:x.dompet, tujuan:tj.id, target:x.target, toko:'',
+    catatan:'Setoran ' + ks.map(function(k){ return k.ini ? 'minggu ini' : rentangMinggu(k.w); }).join(', '), oleh:S.me};
+  var b = $('tb-btn'); b.disabled = true; b.textContent = 'Menyimpan…';
+  var catat = function(){ (S.cfg.tebus = S.cfg.tebus || {})[t.id] = al; indeks(); return call('simpanConfig', S.cfg, S.ver).then(function(v){ S.ver = v; }); };
+  simpanTx(t).then(function(){
+    return catat().catch(function(e){ // pengaturan berubah dari HP lain: ambil yang terbaru lalu ulangi sekali
+      if (msg(e).indexOf('KONFLIK') < 0) throw e;
+      return call('ambilSemua').then(function(d){ terima(d); return catat(); });
+    }).then(function(){ toast('Tersimpan ✓ · Api tabungan ' + streakMinggu(x.akun) + ' minggu 🔥'); }, function(e){ toast('Setoran tersimpan, tapi pembagian minggunya gagal: ' + msg(e)); });
+  }).then(function(){ tutup(); render(); }, function(e){ b.disabled = false; b.textContent = 'Setor ' + rp(tot); toast(msg(e)); });
 }
 function ambangMinggu(a){
   var s = targetMilik(a).reduce(function(x, t){ var nom = Number(t.nominal) || 0; return x + ((nom && progresTarget(t.id) >= nom) ? 0 : (Number(t.mingguan) || 0)); }, 0);
@@ -2427,7 +2479,8 @@ function kartuStreak(a){
     html += '<div class="rl">Nabung</div><div class="d7">';
     for (var j = 4; j >= 0; j--) {
       var w = geserTgl(mon, -7 * j), ok = setoranMinggu(a, w) >= th, now = j === 0, dw = tglObj(w);
-      html += '<span><i class="' + (ok ? 'okb' : now ? 'now2' : '') + '">' + (ok ? '✓' : now ? '?' : '') + '</i>' + (now ? 'Ini' : dw.getDate() + ' ' + BLN[dw.getMonth()]) + '</span>';
+      var isi = '<i class="' + (ok ? 'okb' : now ? 'now2' : th > 1 ? 'isi' : '') + '">' + (ok ? '✓' : now ? '?' : th > 1 ? '+' : '') + '</i>' + (now ? 'Ini' : dw.getDate() + ' ' + BLN[dw.getMonth()]);
+      html += ok || th <= 1 ? '<span>' + isi + '</span>' : '<button data-act="tebus" data-v="' + w + '" aria-label="Bayar tabungan minggu ' + h(rentangMinggu(w)) + '">' + isi + '</button>';
     }
     html += '<span></span><span></span></div>';
   }
@@ -2440,7 +2493,7 @@ function kartuStreak(a){
   }
   if (punyaTarget && setoranMinggu(a, mon) < th) {
     var minggu = geserTgl(mon, 6), kurang = th > 1 ? th - setoranMinggu(a, mon) : 0;
-    html += '<div class="tip">⚠️ ' + (setoranMinggu(a, mon) ? 'Setoran minggu ini kurang <b>' + rp(kurang) + '</b>.' : 'Minggu ini belum ada setoran.') + ' Nabung sebelum <b>Minggu, ' + tglPendek(minggu) + '</b> biar api tabungan tetap nyala.</div>';
+    html += '<div class="tip">⚠️ ' + (setoranMinggu(a, mon) ? 'Setoran minggu ini kurang <b>' + rp(kurang) + '</b>.' : 'Minggu ini belum ada setoran.') + ' Nabung sebelum <b>Minggu, ' + tglPendek(minggu) + '</b> biar api tabungan tetap nyala.' + (th > 1 && mingguKurang(a).length > 1 ? '<div class="lupa-b"><button class="mini-btn" data-act="tebus">Bayar yang terlewat</button></div>' : '') + '</div>';
   } else if (!set[t0] && nH) {
     html += '<div class="tip">💡 Hari ini belum ada catatan. Catat lewat tombol <b>+</b> atau tandai "tidak belanja" biar api tetap nyala.</div>';
   }
@@ -2463,7 +2516,7 @@ function kartuTabungan(a){
   html += '<div class="tot">Total ditabung <b class="num">' + uang(tot) + '</b> · minggu ini <b class="num">' + uang(mingguIni) + '</b></div><div class="goals">';
   ts.forEach(function(t){
     var w = t.warna || '#2E8C85', kumpul = Math.max(0, progresTarget(t.id)), nom = Number(t.nominal) || 0, p = nom ? Math.min(100, Math.round(kumpul / nom * 100)) : 0;
-    var mg = Number(t.mingguan) || 0, sm = jumlahBy(S.tx, function(x){ return x.jenis === 'Transfer' && x.target === t.id && x.tanggal >= mon; });
+    var mg = Number(t.mingguan) || 0, sm = setoranTarget(t.id, mon);
     var dw = dompetTarget(t), status;
     if (nom && kumpul >= nom) status = '<div class="gw okk">🎉 Target tercapai!</div>';
     else if (mg) status = sm >= mg ? '<div class="gw okk">✓ Minggu ini ' + rp(sm) + '</div>' : '<div class="gw no">Minggu ini ' + (sm ? rp(sm) + ' dari ' : 'belum · target ') + rp(mg) + '</div>';
@@ -5136,6 +5189,11 @@ document.addEventListener('click', function(e){
       var nm = hr === t0 ? 'hari ini' : hr === geserTgl(t0, -1) ? 'kemarin' : HARI[tglObj(hr).getDay()];
       simpanCfg(true); render(); toast(ix >= 0 ? 'Tanda ' + nm + ' dibatalkan' : 'Dicatat: ' + nm + ' tidak belanja. Api ' + streakHari(hariCatat(a0)) + ' hari 🔥'); break;
     }
+    case 'tebus': bukaTebus(v); break;
+    case 'tb-minggu': if (S.tb.pilih[v]) delete S.tb.pilih[v]; else S.tb.pilih[v] = 1; gambarTebus(); break;
+    case 'tb-target': S.tb.target = id; if (S.tb.dompet === dompetTarget(T[id]).id) S.tb.dompet = ''; gambarTebus(); break;
+    case 'tb-dompet': S.tb.dompet = id; gambarTebus(); break;
+    case 'tb-simpan': simpanTebus(); break;
     case 'catat-kemarin': bukaTambah({jenis:'Pengeluaran', tanggal:geserTgl(today(), -1)}); break;
     case 'target-cepat': { var pv = v.split('|'); editTarget(null, {nama:pv[0], icon:pv[1], warna:pv[2], kata:[pv[0].toLowerCase()]}); break; }
     case 'lap-preset': S.lap.preset = v; render(); break;
