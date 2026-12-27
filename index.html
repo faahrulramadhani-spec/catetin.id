@@ -1663,6 +1663,16 @@ function siapkanBibit(){
   indeks();
   return true;
 }
+/* Sekali jalan: dompet Bibit UKT S2 UGM milik Fahrul ikut tampil sebagai tujuan menabung "Pendidikan" */
+function siapkanPendidikan(){
+  if (S.cfg.didikSiap) return false;
+  S.cfg.didikSiap = true;
+  var d = S.cfg.dompet.filter(function(d){ return isInv(d) && /\bukt\b/i.test(d.nama) && A[d.akun] && !A[d.akun].bersama; })[0];
+  if (d && !S.cfg.target.some(function(t){ return t.dompet === d.id; }))
+    S.cfg.target.push({id:uid('t'), akun:d.akun, nama:'Pendidikan', icon:'grad', warna:'#2C3E6B', nominal:0, kata:['pendidikan','ukt'], dompet:d.id});
+  indeks();
+  return true;
+}
 /* Sekali jalan: dompet Tabungan Emas Mandiri milik Fahrul (beli 0,02 gr Rp46.300 pada 4 Des 2026, nilai Rp45.000 per 10 Des 2026) */
 function siapkanEmasFahrul(){
   if (S.cfg.emasSiap) return false;
@@ -2130,7 +2140,7 @@ function terimaAwal(d, dariCache){
   if (!d || d.status !== 'ok') return;
   var awal = !S.cfg;
   terima(d); S.me = d.me; S.email = d.email; siapkanSeen();
-  if (!dariCache) { var mg1 = migrasiSub(), mg2 = migrasiAng(), mg3 = migrasiHewan(), mg4 = siapkanEmasFahrul(), mg5 = siapkanBibit(), mg6 = siapkanSpaylater(), mg7 = (function(){ if (S.cfg.splTgl1) return false; S.cfg.splTgl1 = true; (S.cfg.tagihan || []).forEach(function(tg){ if (tg.kredit && /spay ?later|paylater/i.test(tg.nama)) tg.tgl = 1; }); return true; })(); if (mg7 || mg1 || mg2 || mg3 || mg4 || mg5 || mg6) simpanCfg(true); if (S.migInfo && S.migInfo.length) setTimeout(function(){ toast('Anggaran lama dipindah: ' + S.migInfo.join(', ')); S.migInfo = null; }, 900); }
+  if (!dariCache) { var mg1 = migrasiSub(), mg2 = migrasiAng(), mg3 = migrasiHewan(), mg4 = siapkanEmasFahrul(), mg5 = siapkanBibit(), mg8 = siapkanPendidikan(), mg6 = siapkanSpaylater(), mg7 = (function(){ if (S.cfg.splTgl1) return false; S.cfg.splTgl1 = true; (S.cfg.tagihan || []).forEach(function(tg){ if (tg.kredit && /spay ?later|paylater/i.test(tg.nama)) tg.tgl = 1; }); return true; })(); if (mg8 || mg7 || mg1 || mg2 || mg3 || mg4 || mg5 || mg6) simpanCfg(true); if (S.migInfo && S.migInfo.length) setTimeout(function(){ toast('Anggaran lama dipindah: ' + S.migInfo.join(', ')); S.migInfo = null; }, 900); }
   if (!S.akun || !A[S.akun]) S.akun = S.me;
   if (!S.month) S.month = ym(today());
   if (!S.chat.length) sapa();
@@ -2143,7 +2153,7 @@ function terimaAwal(d, dariCache){
    ?buka=keluar|scan|chat : pintasan Android (sekali jalan)
    ?ikon=catat            : ikon kedua di iPhone, form terbuka tiap kali ikonnya dibuka
    S.ui.langsung          : sakelar di Aturin; di iPhone tiap ikon punya simpanan sendiri, jadi hanya berlaku di ikon itu */
-var VERSI_APP = 81; // samakan dengan VERSI di sw.js
+var VERSI_APP = 82; // samakan dengan VERSI di sw.js
 var IKON_CATAT = /[?&]ikon=catat\b/.test(location.search);
 function langsungCatat(){ return IKON_CATAT || !!S.ui.langsung; }
 var BUKA = (/[?&]buka=(keluar|scan|chat)\b/.exec(location.search) || [])[1] || '';
