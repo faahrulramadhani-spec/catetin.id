@@ -313,6 +313,18 @@ select.inp{background-image:linear-gradient(45deg,transparent 50%,var(--muted) 5
 .aksr{display:flex;gap:10px;align-items:center;padding:7px 0;font-size:14px}
 .aksr .s2{font-size:11.5px;color:var(--muted)}
 .aksr+.aksr{border-top:1px dashed var(--line)}
+button.aksr{width:100%;text-align:left;min-height:44px}
+.aksr .s2{display:flex;justify-content:space-between;align-items:center;gap:8px}.aksr .pnh{flex:none;vertical-align:-3px;margin-left:2px}
+.akt-j{display:flex;justify-content:space-between;gap:8px;margin-top:6px;padding:10px 0 2px;border-top:1px solid var(--line);font-size:12.5px;font-weight:600;color:var(--muted)}
+.akt{display:flex;gap:10px;align-items:center;width:100%;text-align:left;min-height:48px;padding:7px 0;font-size:14px}
+.akt+.akt{border-top:1px dashed var(--line)}
+.akt .mid{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.akt .mid b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.akt small{font-size:12px;color:var(--muted)}
+.akt>.num{white-space:nowrap;font-weight:600}
+.akt-aksi{display:flex;flex-wrap:wrap;gap:6px 18px;justify-content:space-between;padding:12px 0 8px}
+.akt-tot{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:4px 2px 12px}.akt-tot b{font-size:22px}.akt-tot span{font-size:13px;color:var(--muted)}
+.akt-h{display:flex;justify-content:space-between;gap:10px;margin:14px 2px 6px;font-size:13px;font-weight:600;color:var(--muted)}
 .angin{display:flex;gap:10px;align-items:center;padding:9px 0}
 .angin+.angin{border-top:1px solid var(--line)}
 .angin .mid{flex:1;min-width:0;display:flex;flex-direction:column}
@@ -2260,7 +2272,7 @@ function terimaAwal(d, dariCache){
    ?buka=keluar|scan|chat : pintasan Android (sekali jalan)
    ?ikon=catat            : ikon kedua di iPhone, form terbuka tiap kali ikonnya dibuka
    S.ui.langsung          : sakelar di Aturin; di iPhone tiap ikon punya simpanan sendiri, jadi hanya berlaku di ikon itu */
-var VERSI_APP = 87; // samakan dengan VERSI di sw.js
+var VERSI_APP = 88; // samakan dengan VERSI di sw.js
 var IKON_CATAT = /[?&]ikon=catat\b/.test(location.search);
 function langsungCatat(){ return IKON_CATAT || !!S.ui.langsung; }
 var BUKA = (/[?&]buka=(keluar|scan|chat)\b/.exec(location.search) || [])[1] || '';
@@ -3902,12 +3914,45 @@ function angKatRow(k, m, buka){
     var subs = (k.sub || []).map(function(s){ return {s:s, b:Number(s.batas) || 0, v:pakaiSub(s, m)}; }).filter(function(x){ return x.b || x.v; });
     html += '<div class="aks">' + (subs.length ? subs.map(function(x){
       var pp = x.b ? Math.round(x.v / x.b * 100) : 0;
-      return '<div class="aksr">' + subIco(x.s.id, 26) + '<span class="mid"><span class="t"><span>' + h(x.s.nama) + (x.b && x.v > x.b ? ' ⚠️' : '') + '</span><small class="num">' + singkat(x.v) + (x.b ? ' / ' + singkat(x.b) : ' · tanpa batas') + '</small></span>' +
-        (x.b ? '<span class="bar thin"><i class="' + barCls(pp) + '" style="width:' + Math.min(100, pp) + '%"></i></span><span class="s2">' + (x.v > x.b ? 'lewat ' + singkat(x.v - x.b) : 'sisa ' + singkat(x.b - x.v) + (tanpaHarian(k) ? '' : ' · aman ±' + singkat(amanHari(x.b - x.v, m)) + '/hari')) + '</span>' : '') + '</span></div>';
-    }).join('') : '<div class="hint">Belum ada pengeluaran bulan ini.</div>') +
-      '<button class="lnk2" data-act="atur-ang-kat" data-id="' + h(k.id) + '" style="margin-top:6px">✏️ Atur batas ' + h(k.nama) + '</button></div>';
+      return '<button class="aksr" data-act="ang-tx" data-id="' + h(k.id) + '" data-v="' + h(x.s.id) + '">' + subIco(x.s.id, 26) + '<span class="mid"><span class="t"><span>' + h(x.s.nama) + (x.b && x.v > x.b ? ' ⚠️' : '') + '</span><small class="num">' + singkat(x.v) + (x.b ? ' / ' + singkat(x.b) : '') + '</small></span>' +
+        (x.b ? '<span class="bar thin"><i class="' + barCls(pp) + '" style="width:' + Math.min(100, pp) + '%"></i></span><span class="s2"><span>' + (x.v > x.b ? 'lewat ' + singkat(x.v - x.b) : 'sisa ' + singkat(x.b - x.v) + (tanpaHarian(k) ? '' : ' · aman ±' + singkat(amanHari(x.b - x.v, m)) + '/hari')) + '</span>' + panah(true) + '</span>' : '<span class="s2"><span>tanpa batas</span>' + panah(true) + '</span>') + '</span></button>';
+    }).join('') : '') + angTxRingkas(k, m) + '</div>';
   }
   return html;
+}
+/* catatan di balik angka anggaran: beberapa yang terbaru di kartu, selengkapnya di lembar */
+var ANG_TX_MAKS = 5;
+function txAnggaran(k, sid, m){
+  return S.tx.filter(function(t){ return t.jenis === 'Pengeluaran' && t.kantong === k.id && (!sid || t.sub === sid) && diPeriode(t, m); })
+    .sort(function(a, b){ return a.tanggal < b.tanggal ? 1 : a.tanggal > b.tanggal ? -1 : (Number(b.dibuat) || 0) - (Number(a.dibuat) || 0); });
+}
+function angTxBaris(t, kid, sid, tgl){
+  var x = SB[t.sub], tk = tokoDari(t), judul = String(t.catatan || '').trim() || (tk ? tk.nama : txJudul(t)), ket = [];
+  if (tgl) ket.push(+t.tanggal.slice(8, 10) + ' ' + BLN[+t.tanggal.slice(5, 7) - 1]);
+  if (!sid && x && norm(x.s.nama) !== norm(judul)) ket.push(x.s.nama);
+  if (!tgl && D[t.dompet]) ket.push(D[t.dompet].nama);
+  if (A[t.akun] && A[t.akun].bersama && A[t.oleh]) ket.push(A[t.oleh].nama);
+  return '<button class="akt" data-act="ang-tx-detail" data-id="' + h(t.id) + '" data-k="' + h(kid) + '" data-v="' + h(sid || '') + '">' + (tgl ? '' : txIco(t, 36)) +
+    '<span class="mid"><b>' + h(judul) + '</b><small>' + h(ket.join(' · ')) + '</small></span><span class="num">' + uang(t.jumlah) + '</span></button>';
+}
+function angTxRingkas(k, m){
+  var xs = txAnggaran(k, '', m);
+  return (xs.length ? '<div class="akt-j"><span>' + (xs.length > ANG_TX_MAKS ? 'Catatan terbaru' : 'Catatan') + '</span><span>' + xs.length + ' catatan</span></div>' +
+    xs.slice(0, ANG_TX_MAKS).map(function(t){ return angTxBaris(t, k.id, '', true); }).join('') : '<div class="hint" style="padding:8px 0">Belum ada pengeluaran di periode ini.</div>') +
+    '<div class="akt-aksi">' + (xs.length > ANG_TX_MAKS ? '<button class="lnk2" data-act="ang-tx" data-id="' + h(k.id) + '">Lihat semua ' + xs.length + ' ›</button>' : '') +
+    '<button class="lnk2" data-act="atur-ang-kat" data-id="' + h(k.id) + '">Atur batas</button></div>';
+}
+function bukaAngTx(kid, sid){
+  var k = K[kid]; if (!k) return;
+  var s = sid && SB[sid] ? SB[sid].s : null, m = periodeAng(k.akun), xs = txAnggaran(k, sid, m), bt = s ? Number(s.batas) || 0 : batasKantong(k);
+  var tot = xs.reduce(function(a, t){ return a + t.jumlah; }, 0), hari = [], per = {};
+  xs.forEach(function(t){ if (!per[t.tanggal]) { per[t.tanggal] = []; hari.push(t.tanggal); } per[t.tanggal].push(t); });
+  bukaSheet(head(s ? s.nama : k.nama, (s ? k.nama + ' · ' : '') + m.label) +
+    '<div class="akt-tot"><b class="num">' + uang(tot) + '</b><span>' + (bt ? 'dari ' + uang(bt) + ' · ' : '') + xs.length + ' catatan</span></div>' +
+    (xs.length ? hari.map(function(d){
+      return '<div class="akt-h"><span>' + h(tglPanjang(d)) + '</span><span class="num">' + uang(per[d].reduce(function(a, t){ return a + t.jumlah; }, 0)) + '</span></div>' +
+        '<div class="card" style="padding:4px 14px;margin:0">' + per[d].map(function(t){ return angTxBaris(t, kid, sid, false); }).join('') + '</div>';
+    }).join('') : '<div class="card"><div class="empty">Belum ada pengeluaran di periode ini.</div></div>'));
 }
 function modeAng(){ return ((S.ui && S.ui.tampil) || {}).ang || 'daftar'; }
 function tombolModeAng(){ var m = modeAng(); return '<button class="vt" data-act="tampil-mode" data-id="ang" aria-label="Ganti tampilan">' + svgIc(m === 'kotak' ? 'daftar' : 'grid', 18) + '</button>'; }
@@ -5488,6 +5533,11 @@ document.addEventListener('click', function(e){
     case 'semua-dompet': bukaSemuaDompet(); break;
     case 'tampil-mode': { S.ui.tampil = S.ui.tampil || {}; var cur = S.ui.tampil[id] || (id === 'ang' ? 'daftar' : 'kotak'); S.ui.tampil[id] = cur === 'daftar' ? 'kotak' : 'daftar'; simpanUI(); render(); break; }
     case 'ang-detail': bukaAngDetail(id); break;
+    case 'ang-tx': bukaAngTx(id, v || ''); break;
+    case 'ang-tx-detail':
+      var dk = el.getAttribute('data-k'), diLembar = $('sheet').contains(el); bukaDetail(id);
+      if (diLembar && K[dk]) $('sheet').insertAdjacentHTML('beforeend', '<button class="btn ghost" data-act="ang-tx" data-id="' + h(dk) + '" data-v="' + h(v || '') + '">‹ Kembali ke ' + h(v && SB[v] ? SB[v].s.nama : K[dk].nama) + '</button>');
+      break;
     case 'ui-font': S.ui.font = v; simpanUI(); terapkanUI(); bukaTampilan(); break;
     case 'ui-gaya': S.ui.gaya = v; simpanUI(); terapkanUI(); chrome(); bukaTampilan(); render(); break;
     case 'ui-tema': S.ui.tema = v; simpanUI(); terapkanUI(); bukaTampilan(); break;
