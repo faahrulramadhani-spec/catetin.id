@@ -621,7 +621,7 @@ nav svg{width:25px;height:25px}
 .fire2.off{filter:grayscale(1);opacity:.45}
 .rows{display:grid;grid-template-columns:48px 1fr;gap:8px;align-items:center;margin:12px 0 8px}
 .rl{font-size:12px;font-weight:600;color:var(--muted)}
-.d7{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+.d7{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
 .d7 span{text-align:center;font-size:10.5px;color:var(--muted);white-space:nowrap}
 .d7 i{display:block;height:26px;border-radius:8px;background:var(--soft);font-style:normal;text-align:center;line-height:26px;font-size:12px;font-weight:600;margin-bottom:3px;color:#fff}
 .d7 i.ok{background:#2E8C85}
@@ -2544,8 +2544,8 @@ function bagianMinggu(t, mon){
 }
 function setoranTarget(id, mon){ return S.tx.reduce(function(n, t){ return n + (t.jenis === 'Transfer' && t.target === id ? bagianMinggu(t, mon) : 0); }, 0); }
 function setoranMinggu(a, mon){ return targetMilik(a).reduce(function(n, t){ return n + setoranTarget(t.id, mon); }, 0); }
-/* jumlah minggu yang ditampilkan: 7, tapi tidak lebih awal dari catatan atau setoran pertama (paling sedikit 5) */
-function mingguTampil(a){
+/* jumlah minggu yang bisa dibayar: 7, tapi tidak lebih awal dari catatan atau setoran pertama (paling sedikit 5) */
+function mingguBisa(a){
   var aw = today(), mon = senin(aw), n = 5;
   S.tx.forEach(function(t){ if (t.akun === a && t.tanggal < aw) aw = t.tanggal; });
   while (n < 7 && (geserTgl(mon, -7 * n) >= senin(aw) || setoranMinggu(a, geserTgl(mon, -7 * n)))) n++;
@@ -2556,9 +2556,9 @@ function untukMinggu(t){
   var ws = Object.keys((S.cfg.tebus || {})[t.id] || {}), w0 = senin(t.tanggal); if (ws.indexOf(w0) < 0) ws.push(w0);
   return ws.sort().map(function(w){ return [w, bagianMinggu(t, w)]; }).filter(function(x){ return x[1] > 0; });
 }
-/* minggu yang belum penuh, dari minggu ini ke belakang, sebanyak yang ditampilkan */
+/* minggu yang belum penuh, dari minggu ini ke belakang, sebanyak yang bisa dibayar */
 function mingguKurang(a){
-  var th = ambangMinggu(a), mon = senin(today()), out = [], nT = mingguTampil(a);
+  var th = ambangMinggu(a), mon = senin(today()), out = [], nT = mingguBisa(a);
   if (th > 1) for (var j = 0; j < nT; j++) { var w = geserTgl(mon, -7 * j), k = th - setoranMinggu(a, w); if (k > 0) out.push({w:w, kurang:k, ini:!j}); }
   return out;
 }
@@ -2582,7 +2582,7 @@ function gambarTebus(){
   var ts = targetMilik(x.akun).filter(function(t){ return Number(t.mingguan) && dompetTarget(t); });
   var html = head('Bayar tabungan terlewat', 'Pilih minggu yang mau dibayar. Boleh dicicil, mulai dari yang terbaru.') + '<div class="tb">' + ks.map(function(k){
     return '<button class="tg-row" data-act="tb-minggu" data-v="' + k.w + '" aria-pressed="' + !!x.pilih[k.w] + '"><span><b>' + (k.ini ? 'Minggu ini' : rentangMinggu(k.w)) + '</b><small>' + (k.ini ? rentangMinggu(k.w) + ' · ' : '') + (k.kurang < th ? 'kurang ' : '') + rp(k.kurang) + '</small></span><span class="sw2 ' + (x.pilih[k.w] ? 'on' : '') + '"><i></i></span></button>'; }).join('') + '</div>';
-  var lunas = []; for (var j = 0, nT = mingguTampil(x.akun); j < nT; j++) { var wl = geserTgl(mon, -7 * j), st = setoranMinggu(x.akun, wl); if (st >= th) lunas.push([wl, st]); }
+  var lunas = []; for (var j = 0; j < 52; j++) { var wl = geserTgl(mon, -7 * j), st = setoranMinggu(x.akun, wl); if (st >= th) lunas.push([wl, st]); }
   if (lunas.length) html += '<label class="label">Sudah dibayar</label><div class="card" style="padding-top:4px;padding-bottom:4px">' + lunas.map(function(l, i){ return '<div class="kv"' + (i === lunas.length - 1 ? ' style="border-bottom:0"' : '') + '><span>' + rentangMinggu(l[0]) + '</span><span>✓ ' + rp(l[1]) + '</span></div>'; }).join('') + '</div>';
   if (ts.length > 1) html += '<label class="label">Untuk tujuan</label><div class="chips">' + ts.map(function(t){ return '<button class="chip ' + (x.target === t.id ? 'on' : '') + '" data-act="tb-target" data-id="' + h(t.id) + '">' + ico(t, 24) + h(t.nama) + '</button>'; }).join('') + '</div>';
   html += '<label class="label">Dari dompet</label><div class="chips">' + asalTebus(x.akun, tj).map(function(d){ return '<button class="chip ' + (x.dompet === d.id ? 'on' : '') + '" data-act="tb-dompet" data-id="' + h(d.id) + '">' + (kartuGb(d) ? dpMini(d) : ico(d, 24)) + h(d.nama) + '</button>'; }).join('') + '</div>';
@@ -2628,12 +2628,12 @@ function kartuStreak(a){
   html += '</div>';
   if (punyaTarget) {
     html += '<div class="rl">Nabung</div><div class="d7">';
-    for (var nT = mingguTampil(a), j = nT - 1; j >= 0; j--) {
+    /* selalu 7 kotak supaya lurus dengan baris Catat; minggu sebelum mulai mencatat dibiarkan kosong */
+    for (var nT = mingguBisa(a), j = 6; j >= 0; j--) {
       var w = geserTgl(mon, -7 * j), ok = setoranMinggu(a, w) >= th, now = j === 0, dw = tglObj(w);
-      var isi = '<i class="' + (ok ? 'okb' : now ? 'now2' : th > 1 ? 'isi' : '') + '">' + (ok ? '✓' : now ? '?' : th > 1 ? '+' : '') + '</i>' + (now ? 'Ini' : dw.getDate() + ' ' + BLN[dw.getMonth()]);
-      html += ok || th <= 1 ? '<span>' + isi + '</span>' : '<button data-act="tebus" data-v="' + w + '" aria-label="Bayar tabungan minggu ' + h(rentangMinggu(w)) + '">' + isi + '</button>';
+      var isi = '<i class="' + (ok ? 'okb' : now ? 'now2' : th > 1 && j < nT ? 'isi' : '') + '">' + (ok ? '✓' : now ? '?' : th > 1 && j < nT ? '+' : '') + '</i>' + (now ? 'Ini' : dw.getDate() + ' ' + BLN[dw.getMonth()]);
+      html += ok || th <= 1 || j >= nT ? '<span>' + isi + '</span>' : '<button data-act="tebus" data-v="' + w + '" aria-label="Bayar tabungan minggu ' + h(rentangMinggu(w)) + '">' + isi + '</button>';
     }
-    for (j = nT; j < 7; j++) html += '<span></span>';
     html += '</div>';
   }
   html += '</div>';
