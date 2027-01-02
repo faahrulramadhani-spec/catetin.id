@@ -2660,7 +2660,7 @@ function kartuStreak(a){
 }
 
 /* ---------- akun bersama: nabung dihitung per bulan, satu baris per orang ----------
-   4 kotak per halaman (Jan–Apr, Mei–Agu, Sep–Des). Halaman berjalan dipilih otomatis; panah kiri mundur sampai bulan setoran pertama. */
+   4 kotak per halaman (Jan–Apr, Mei–Agu, Sep–Des). Halaman berjalan dipilih otomatis; panah kiri mundur sampai bulan setoran pertama, panah kanan maju sampai Desember tahun ini. */
 function setoranBulan(a, pid, m){ return jumlahBy(S.tx, function(t){ return t.jenis === 'Transfer' && (!pid || t.oleh === pid) && ym(t.tanggal) === m && D[t.tujuan] && D[t.tujuan].akun === a && !(D[t.dompet] && D[t.dompet].akun === a); }); }
 function streakBulan(a, pid){
   var m = ym(today()), n = 0; if (!setoranBulan(a, pid, m)) m = shiftM(m, -1);
@@ -2671,7 +2671,7 @@ function awalBlok(m){ return shiftM(m, -((+m.slice(5, 7) - 1) % 4)); }
 function kartuNabungBulanan(a){
   var ps = akunPribadi(), kini = ym(today()), awal = kini;
   S.tx.forEach(function(t){ var m = ym(t.tanggal); if (m < awal && setoranBulan(a, '', m)) awal = m; });
-  var b = S.nbBlok || awalBlok(kini), min = awalBlok(awal), maks = awalBlok(kini);
+  var b = S.nbBlok || awalBlok(kini), min = awalBlok(awal), maks = kini.slice(0, 4) + '-09';
   if (b < min) b = min; if (b > maks) b = maks;
   var ms = [0, 1, 2, 3].map(function(i){ return shiftM(b, i); }), nmB = function(m){ return BLN[+m.slice(5, 7) - 1]; };
   var html = '<div class="card streakc"><div class="duo">' + ps.map(function(p, i){ var n = streakBulan(a, p.id);
