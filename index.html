@@ -624,6 +624,10 @@ nav svg{width:25px;height:25px}
 .d7{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
 .d7 span{text-align:center;font-size:10.5px;color:var(--muted);white-space:nowrap}
 .d7 i{display:block;height:26px;border-radius:8px;background:var(--soft);font-style:normal;text-align:center;line-height:26px;font-size:12px;font-weight:600;margin-bottom:3px;color:#fff}
+.nb-h{display:flex;align-items:center;justify-content:space-between;margin:14px 0 0}.nb-h b{font-size:14px}
+.nb-h button{width:40px;height:40px;border-radius:12px;background:var(--soft);color:inherit;font-size:18px;font-weight:600}.nb-h button:disabled{opacity:.3}
+.rows.nb{grid-template-columns:62px minmax(0,1fr);row-gap:12px;align-items:start}.nb .rl{line-height:26px}.nb .d7{grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}.nb .d7 small{display:block;font-size:11px;line-height:1.3}.nb .d7 i.nanti{opacity:.5}
+.nb-n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}small.nb-n{display:block}
 .d7 i.ok{background:#2E8C85}
 .d7 i.nol{background:#7FA071}
 .d7 i.okb{background:#2C3E6B}
@@ -2272,7 +2276,7 @@ function terimaAwal(d, dariCache){
    ?buka=keluar|scan|chat : pintasan Android (sekali jalan)
    ?ikon=catat            : ikon kedua di iPhone, form terbuka tiap kali ikonnya dibuka
    S.ui.langsung          : sakelar di Aturin; di iPhone tiap ikon punya simpanan sendiri, jadi hanya berlaku di ikon itu */
-var VERSI_APP = 89; // samakan dengan VERSI di sw.js
+var VERSI_APP = 90; // samakan dengan VERSI di sw.js
 var IKON_CATAT = /[?&]ikon=catat\b/.test(location.search);
 function langsungCatat(){ return IKON_CATAT || !!S.ui.langsung; }
 var BUKA = (/[?&]buka=(keluar|scan|chat)\b/.exec(location.search) || [])[1] || '';
@@ -2655,6 +2659,37 @@ function kartuStreak(a){
   return html;
 }
 
+/* ---------- akun bersama: nabung dihitung per bulan, satu baris per orang ----------
+   4 kotak per halaman (Jan–Apr, Mei–Agu, Sep–Des). Halaman berjalan dipilih otomatis; panah kiri mundur sampai bulan setoran pertama. */
+function setoranBulan(a, pid, m){ return jumlahBy(S.tx, function(t){ return t.jenis === 'Transfer' && (!pid || t.oleh === pid) && ym(t.tanggal) === m && D[t.tujuan] && D[t.tujuan].akun === a && !(D[t.dompet] && D[t.dompet].akun === a); }); }
+function streakBulan(a, pid){
+  var m = ym(today()), n = 0; if (!setoranBulan(a, pid, m)) m = shiftM(m, -1);
+  while (n < 240 && setoranBulan(a, pid, m)) { n++; m = shiftM(m, -1); }
+  return n;
+}
+function awalBlok(m){ return shiftM(m, -((+m.slice(5, 7) - 1) % 4)); }
+function kartuNabungBulanan(a){
+  var ps = akunPribadi(), kini = ym(today()), awal = kini;
+  S.tx.forEach(function(t){ var m = ym(t.tanggal); if (m < awal && setoranBulan(a, '', m)) awal = m; });
+  var b = S.nbBlok || awalBlok(kini), min = awalBlok(awal), maks = awalBlok(kini);
+  if (b < min) b = min; if (b > maks) b = maks;
+  var ms = [0, 1, 2, 3].map(function(i){ return shiftM(b, i); }), nmB = function(m){ return BLN[+m.slice(5, 7) - 1]; };
+  var html = '<div class="card streakc"><div class="duo">' + ps.map(function(p, i){ var n = streakBulan(a, p.id);
+    return '<div class="fl' + (i % 2 ? ' fl2' : '') + '"><span class="fire2' + (n ? '' : ' off') + '">🔥</span><div style="min-width:0"><b>' + n + ' bulan</b><small class="nb-n">' + h(p.nama) + ' nabung</small></div></div>'; }).join('') + '</div>';
+  html += '<div class="nb-h"><button data-act="nb-geser" data-v="' + shiftM(b, -4) + '" aria-label="Empat bulan sebelumnya"' + (b <= min ? ' disabled' : '') + '>‹</button><b>' + nmB(ms[0]) + '–' + nmB(ms[3]) + ' ' + b.slice(0, 4) + '</b><button data-act="nb-geser" data-v="' + shiftM(b, 4) + '" aria-label="Empat bulan berikutnya"' + (b >= maks ? ' disabled' : '') + '>›</button></div><div class="rows nb">';
+  ps.forEach(function(p){
+    html += '<div class="rl nb-n">' + h(p.nama) + '</div><div class="d7">' + ms.map(function(m){
+      var n = setoranBulan(a, p.id, m), now = m === kini;
+      var isi = '<i class="' + (n ? 'okb' : now ? 'now2' : m > kini ? 'nanti' : '') + '">' + (n ? '✓' : now ? '?' : '') + '</i>' + nmB(m) + '<small class="num">' + (n ? singkat(n) : m < kini && m >= awal ? 'kosong' : '&nbsp;') + '</small>';
+      return now && !n && p.id === S.me ? '<button data-act="setor" data-id="" aria-label="Setor untuk ' + h(namaBulan(m)) + '">' + isi + '</button>' : '<span>' + isi + '</span>';
+    }).join('') + '</div>';
+  });
+  html += '</div>';
+  var belum = ps.filter(function(p){ return !setoranBulan(a, p.id, kini); }).map(function(p){ return h(p.nama); });
+  if (belum.length) html += '<div class="tip">' + svgIc('alert', 17) + belum.join(' dan ') + ' belum setor bulan ini. Nabung sebelum <b>' + daysIn(kini) + ' ' + BULAN[+kini.slice(5, 7) - 1] + '</b> biar apinya tetap nyala.</div>';
+  return html + '</div>';
+}
+
 function kartuTabungan(a){
   var ts = targetMilik(a), mon = senin(today());
   var html = '<div class="card"><div class="h2r"><h3>' + (A[a].bersama ? 'Target Kita' : 'Tujuan Menabung') + '</h3><button class="lnk2" data-act="form-target" data-id="">+ Tujuan</button></div>';
@@ -2664,13 +2699,14 @@ function kartuTabungan(a){
         return '<button class="chip" data-act="target-cepat" data-v="' + x[0] + '|' + x[1] + '|' + x[2] + '">' + ico({icon:x[1], warna:x[2]}, 24) + x[0] + '</button>';
       }).join('') + '</div></div>';
   }
-  var tot = totalTabungan(a), mingguIni = setoranMinggu(a, mon);
-  html += '<div class="tot">Total ditabung <b class="num">' + uang(tot) + '</b> · minggu ini <b class="num">' + uang(mingguIni) + '</b></div><div class="goals">';
+  var tot = totalTabungan(a), bln = A[a].bersama, kini = ym(today()), mingguIni = bln ? setoranBulan(a, '', kini) : setoranMinggu(a, mon);
+  html += '<div class="tot">Total ditabung <b class="num">' + uang(tot) + '</b> · ' + (bln ? 'bulan' : 'minggu') + ' ini <b class="num">' + uang(mingguIni) + '</b></div><div class="goals">';
   ts.forEach(function(t){
     var w = t.warna || '#2E8C85', kumpul = Math.max(0, progresTarget(t.id)), nom = Number(t.nominal) || 0, p = nom ? Math.min(100, Math.round(kumpul / nom * 100)) : 0;
     var mg = Number(t.mingguan) || 0, sm = setoranTarget(t.id, mon);
     var dw = dompetTarget(t), status;
     if (nom && kumpul >= nom) status = '<div class="gw okk">🎉 Target tercapai!</div>';
+    else if (bln) { var sb = jumlahBy(S.tx, function(x){ return x.jenis === 'Transfer' && x.target === t.id && ym(x.tanggal) === kini; }); status = '<div class="gw">' + (sb ? '✓ Bulan ini ' + rp(sb) : 'Bulan ini belum ada setoran') + '</div>'; }
     else if (mg) status = sm >= mg ? '<div class="gw okk">✓ Minggu ini ' + rp(sm) + '</div>' : '<div class="gw no">Minggu ini ' + (sm ? rp(sm) + ' dari ' : 'belum · target ') + rp(mg) + '</div>';
     else status = '<div class="gw">' + (sm ? '✓ Minggu ini ' + rp(sm) : 'tanpa target mingguan') + '</div>';
     html += '<div class="g" style="--c:' + h(w) + '" data-act="form-target" data-id="' + h(t.id) + '"><div class="gt">' + ico(t, 38) + (nom ? '<span class="gp">' + p + '%</span>' : '') + '</div>' +
@@ -3708,7 +3744,7 @@ function viewBersama(){
     ['data-act="tambah"', '#2E8C85', SVG.plus, 'Catat<br>Manual'],
     ['data-act="nav" data-v="laporan"', '#6D4C7D', SVG.chart, 'Laporan']
   ]);
-  html += '<div class="wrap"><div style="height:14px"></div>' + kartuStreak(a) + kartuTabungan(a);
+  html += '<div class="wrap"><div style="height:14px"></div>' + kartuNabungBulanan(a) + kartuTabungan(a);
   html += '<div class="sec"></div>' + walletCard(a);
   var list = urut(S.tx.filter(function(t){ return terkait(t, a); })).slice(0, 6);
   html += '<div class="sec"><h3>Aktivitas Terbaru</h3><button data-act="nav" data-v="riwayat">Lihat semua</button></div><div class="card">' +
@@ -5532,6 +5568,7 @@ document.addEventListener('click', function(e){
       var nm = hr === t0 ? 'hari ini' : hr === geserTgl(t0, -1) ? 'kemarin' : HARI[tglObj(hr).getDay()];
       simpanCfg(true); render(); toast(ix >= 0 ? 'Tanda ' + nm + ' dibatalkan' : 'Dicatat: ' + nm + ' tidak belanja. Api ' + streakHari(hariCatat(a0)) + ' hari 🔥'); break;
     }
+    case 'nb-geser': S.nbBlok = v; render(); break;
     case 'tebus': bukaTebus(v); break;
     case 'tb-minggu': if (S.tb.pilih[v]) delete S.tb.pilih[v]; else S.tb.pilih[v] = 1; gambarTebus(); break;
     case 'tb-target': S.tb.target = id; if (S.tb.dompet === dompetTarget(T[id]).id) S.tb.dompet = ''; gambarTebus(); break;
